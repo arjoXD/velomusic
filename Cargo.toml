@@ -1,0 +1,31 @@
+[workspace]
+members = [".", "src-tauri"]
+
+[package]
+name = "velomusic-backend"
+version = "0.1.0"
+edition = "2021"
+description = "Lightweight in-process Rust music player backend (libmpv + SQLite + YouTube Music + LRCLIB) ready for Tauri v2"
+
+[dependencies]
+blake3 = "1"
+crossbeam-channel = "0.5"
+libloading = "0.8"
+lofty = "0.22"
+parking_lot = "0.12"
+rand = "0.8"
+rusqlite = { version = "0.32", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+ureq = "2"
+walkdir = "2"
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true

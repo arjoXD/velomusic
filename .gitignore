@@ -1,0 +1,6 @@
+/target/
+*.db
+*.db-shm
+*.db-wal
+vendor/libmpv/*.7z
+vendor/libmpv/*.dll

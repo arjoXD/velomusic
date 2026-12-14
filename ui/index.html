@@ -1,0 +1,1483 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VeloMusic</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div id="app-loading-screen" class="app-loading-screen" aria-hidden="true">
+      <div class="app-loading-logo">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+          <path d="M4 14v-2a8 8 0 0 1 16 0v2" stroke="#0d0d0f" stroke-width="2.1" stroke-linecap="round" />
+          <rect x="2.8" y="13" width="3.2" height="5.5" rx="1.4" fill="#0d0d0f" />
+          <rect x="18" y="13" width="3.2" height="5.5" rx="1.4" fill="#0d0d0f" />
+          <circle cx="12" cy="10.2" r="2.7" fill="#0d0d0f" />
+          <path d="M7.5 19.5c.9-2.2 2.6-3.3 4.5-3.3s3.6 1.1 4.5 3.3" stroke="#0d0d0f" stroke-width="2" stroke-linecap="round" />
+        </svg>
+      </div>
+      <div class="app-loading-title">VeloMusic</div>
+      <div class="app-loading-bar"><span></span></div>
+    </div>
+
+    <header class="titlebar" data-tauri-drag-region>
+      <div class="titlebar-left">
+        <button class="nav-btn" id="btn-back" title="Back" disabled aria-label="Back">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
+            <path d="M10 3.5L5.5 8L10 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+        <button class="nav-btn" id="btn-forward" title="Forward" disabled aria-label="Forward">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
+            <path d="M6 3.5L10.5 8L6 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="titlebar-center" data-tauri-drag-region>
+        <span class="brand-badge" data-tauri-drag-region>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4 14v-2a8 8 0 0 1 16 0v2" stroke="#0d0d0f" stroke-width="2.1" stroke-linecap="round" />
+            <rect x="2.8" y="13" width="3.2" height="5.5" rx="1.4" fill="#0d0d0f" />
+            <rect x="18" y="13" width="3.2" height="5.5" rx="1.4" fill="#0d0d0f" />
+            <circle cx="12" cy="10.2" r="2.7" fill="#0d0d0f" />
+            <path d="M7.5 19.5c.9-2.2 2.6-3.3 4.5-3.3s3.6 1.1 4.5 3.3" stroke="#0d0d0f" stroke-width="2" stroke-linecap="round" />
+          </svg>
+        </span>
+        <span class="brand-name" data-tauri-drag-region>VeloMusic</span>
+      </div>
+
+      <div class="titlebar-right">
+        <button class="util-btn" id="btn-queue" title="Queue" aria-label="Queue">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
+            <path d="M2.5 4.2H13.5M2.5 8H10.5M2.5 11.8H8.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+          </svg>
+        </button>
+        <div class="titlebar-divider"></div>
+        <button class="win-btn" id="btn-minimize" title="Minimize" aria-label="Minimize">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+            <path d="M2 6H10" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
+          </svg>
+        </button>
+        <button class="win-btn" id="btn-maximize" title="Maximize" aria-label="Maximize">
+          <svg id="icon-max" width="11" height="11" viewBox="0 0 12 12" fill="none">
+            <rect x="2" y="2" width="8" height="8" rx="1" stroke="currentColor" stroke-width="1.25" />
+          </svg>
+          <svg id="icon-restore" class="hidden" width="11" height="11" viewBox="0 0 12 12" fill="none">
+            <path d="M4 2.5H9.5V8" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" />
+            <rect x="2" y="4" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.25" />
+          </svg>
+        </button>
+        <button class="win-btn win-close" id="btn-close" title="Close" aria-label="Close">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+            <path d="M2.5 2.5L9.5 9.5M9.5 2.5L2.5 9.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="workspace-body">
+      <aside id="sidebar" class="sidebar sidebar-hidden" aria-label="Primary navigation">
+        <div class="sidebar-top">
+          <button
+            id="btn-sidebar-toggle"
+            class="sidebar-toggle-btn"
+            type="button"
+            title="Collapse sidebar"
+            aria-label="Toggle sidebar"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+              <rect x="3" y="4" width="18" height="16" rx="3" stroke="currentColor" stroke-width="1.8" />
+              <path d="M9 4v16" stroke="currentColor" stroke-width="1.8" />
+            </svg>
+          </button>
+        </div>
+
+        <nav class="sidebar-nav">
+          <button class="sidebar-item active" data-view="home" title="Home" type="button">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+              <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1v-9.5z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+            </svg>
+            <span>Home</span>
+          </button>
+          <button class="sidebar-item" data-view="search" title="Search" type="button">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+              <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.8" />
+              <path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+            </svg>
+            <span>Search</span>
+          </button>
+          <button class="sidebar-item" data-view="playlists" title="Playlists" type="button">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+              <path d="M4 6h12M4 11h12M4 16h7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+              <path d="M16 14v5.5a2 2 0 1 1-1.5-1.93V14l5-1v4.5a2 2 0 1 1-1.5-1.93" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span>Playlists</span>
+          </button>
+        </nav>
+
+        <div id="sidebar-pinned-playlists" class="sidebar-pinned-playlists"></div>
+
+        <div class="sidebar-footer">
+          <div class="sidebar-divider"></div>
+          <button class="sidebar-item" data-view="settings" title="Settings" type="button">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.8" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+            </svg>
+            <span>Settings</span>
+          </button>
+        </div>
+      </aside>
+
+      <main class="canvas">
+      <!-- Blurred desktop wallpaper / artist pfp + vignette -->
+      <div id="wallpaper-layer" class="wallpaper-layer hidden" aria-hidden="true">
+        <img id="wallpaper-bg" class="wallpaper-bg" alt="" />
+        <img id="artist-bg-img" class="wallpaper-bg artist-bg hidden" alt="" />
+        <div class="wallpaper-vignette"></div>
+      </div>
+
+      <!-- Post-onboarding Home: Greeting + YouTube pfp + Home Feed -->
+      <section id="home-greeting-view" class="home-greeting-view hidden">
+        <div class="home-header-bar">
+          <div class="home-greeting-row">
+            <div class="home-avatar-wrap">
+              <img id="home-avatar-img" class="home-avatar-img hidden" alt="Profile" />
+              <span id="home-avatar-fallback" class="home-avatar-fallback"></span>
+            </div>
+            <h1 id="home-greeting-text" class="home-greeting-text"></h1>
+          </div>
+
+          <button id="btn-spotlight-open" class="mini-search-trigger" type="button" title="Quick search (Ctrl+K)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+              <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2" />
+              <path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            </svg>
+            <span>Search</span>
+            <kbd>Ctrl+K</kbd>
+          </button>
+        </div>
+
+        <div id="mood-chips-row" class="mood-chips-row">
+          <button class="mood-chip active" data-mood="All" type="button">All</button>
+          <button class="mood-chip" data-mood="Energize" type="button">Energize</button>
+          <button class="mood-chip" data-mood="Feel good" type="button">Feel good</button>
+          <button class="mood-chip" data-mood="Relax" type="button">Relax</button>
+          <button class="mood-chip" data-mood="Workout" type="button">Workout</button>
+          <button class="mood-chip" data-mood="Focus" type="button">Focus</button>
+          <button class="mood-chip" data-mood="Party" type="button">Party</button>
+        </div>
+
+        <div id="hero-mix-slot"></div>
+
+        <div id="home-feed-container" class="home-feed-container">
+          <div id="home-feed-loading" class="home-feed-loading">Loading your YouTube Music feed...</div>
+        </div>
+      </section>
+
+      <!-- Sidebar Search Page -->
+      <section id="search-view" class="search-view hidden">
+        <div class="search-page-header">
+          <div class="search-page-bar-wrap" id="search-page-bar-wrap">
+            <div class="search-page-bar">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2" />
+                <path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+              </svg>
+              <input
+                id="search-page-input"
+                class="search-page-input"
+                type="text"
+                placeholder="What do you want to listen to?"
+                autocomplete="off"
+              />
+              <button id="search-page-clear" class="search-clear-btn hidden" type="button" aria-label="Clear">
+                <svg width="14" height="14" viewBox="0 0 12 12" fill="none">
+                  <path d="M2.5 2.5L9.5 9.5M9.5 2.5L2.5 9.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                </svg>
+              </button>
+            </div>
+            <div id="search-suggestions-box" class="search-suggestions-box hidden" role="listbox"></div>
+          </div>
+
+          <div id="search-filter-pills" class="search-filter-pills">
+            <button class="mood-chip active" data-filter="all" type="button">All</button>
+            <button class="mood-chip" data-filter="songs" type="button">Songs</button>
+            <button class="mood-chip" data-filter="artists" type="button">Artists</button>
+            <button class="mood-chip" data-filter="albums" type="button">Albums</button>
+            <button class="mood-chip" data-filter="playlists" type="button">Playlists</button>
+          </div>
+        </div>
+
+        <div id="search-page-content" class="search-page-content"></div>
+      </section>
+
+      <!-- Artist Page -->
+      <section id="artist-view" class="artist-view hidden">
+        <div id="artist-page-content" class="artist-page-content"></div>
+      </section>
+
+      <!-- Playlists View -->
+      <section id="playlists-view" class="playlists-view hidden">
+        <div class="lib-header">
+          <div>
+            <h1 class="lib-title">Playlists</h1>
+            <p class="lib-subtitle">Create custom mixes from your favorite tracks.</p>
+          </div>
+          <div class="lib-actions">
+            <input id="playlist-new-input" class="settings-input" type="text" maxlength="48" placeholder="New playlist name..." />
+            <button id="playlist-create-btn" class="settings-btn-primary" type="button" title="Create Playlist" aria-label="Create Playlist">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+            </button>
+            <button id="playlist-sync-ytm-btn" class="lm-pl-icon-btn" type="button" title="Sync playlists from YouTube Music" aria-label="Sync YouTube Music">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M21 12a9 9 0 0 1-15.3 6.36M3 12a9 9 0 0 1 15.3-6.36" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M21 3v5h-5M3 21v-5h5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+        </div>
+        <div id="playlists-content" class="lib-content"></div>
+      </section>
+
+      <!-- Limusic-Style Settings Modal -->
+      <div id="settings-modal" class="settings-modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Settings">
+        <div class="settings-modal">
+          <aside class="settings-modal-sidebar">
+            <div class="settings-modal-brand">Settings</div>
+            <div class="settings-search-wrap">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2" />
+                <path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+              </svg>
+              <input id="settings-search-input" class="settings-search-input" type="text" placeholder="Search settings" autocomplete="off" />
+              <span class="settings-search-kbd">/</span>
+            </div>
+
+            <nav class="settings-nav" id="settings-nav">
+              <button class="settings-nav-item active" data-tab="general" type="button">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+                  <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.8" />
+                  <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" stroke="currentColor" stroke-width="1.6" />
+                </svg>
+                <span>General</span>
+              </button>
+              <button class="settings-nav-item" data-tab="appearance" type="button">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+                  <circle cx="13.5" cy="6.5" r="2.5" stroke="currentColor" stroke-width="1.8" />
+                  <path d="M12 2a10 10 0 1 0 10 10c0-1.1-.9-2-2-2h-2.5a1.5 1.5 0 0 1-1.5-1.5V6a4 4 0 0 0-4-4z" stroke="currentColor" stroke-width="1.8" />
+                </svg>
+                <span>Appearance</span>
+              </button>
+              <button class="settings-nav-item" data-tab="playback" type="button">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+                  <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8" />
+                  <path d="M10 8l6 4-6 4V8z" fill="currentColor" />
+                </svg>
+                <span>Playback</span>
+              </button>
+              <button class="settings-nav-item" data-tab="lyrics" type="button">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+                  <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z" stroke="currentColor" stroke-width="1.8" />
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                </svg>
+                <span>Lyrics</span>
+              </button>
+              <button class="settings-nav-item" data-tab="shortcuts" type="button">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+                  <rect x="2" y="6" width="20" height="12" rx="2" stroke="currentColor" stroke-width="1.8" />
+                  <path d="M6 10h2M10 10h4M16 10h2M7 14h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                </svg>
+                <span>Hotkeys</span>
+              </button>
+              <button class="settings-nav-item" data-tab="discord" type="button">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+                  <path d="M9 12.5a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4zM15 12.5a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4z" fill="currentColor" />
+                  <path d="M18.9 5.9A16.5 16.5 0 0 0 14.8 4.6l-.5 1a15 15 0 0 0-4.6 0l-.5-1a16.5 16.5 0 0 0-4.1 1.3C2.5 9.8 1.8 13.6 2.1 17.3a16.7 16.7 0 0 0 5 2.5l1.1-1.7a10.7 10.7 0 0 1-1.7-.8l.4-.3a11.8 11.8 0 0 0 10.2 0l.4.3c-.5.3-1.1.6-1.7.8l1.1 1.7a16.7 16.7 0 0 0 5-2.5c.4-4.3-.7-8.1-3-11.4z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+                </svg>
+                <span>Discord</span>
+              </button>
+              <button class="settings-nav-item" data-tab="scrobbling" type="button">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+                  <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8" />
+                  <path d="M8 14c1.5 2 6.5 2 8 0M9 9.5h.01M15 9.5h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                </svg>
+                <span>Scrobbling</span>
+              </button>
+              <button class="settings-nav-item" data-tab="storage" type="button">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+                  <ellipse cx="12" cy="5" rx="8" ry="3" stroke="currentColor" stroke-width="1.8" />
+                  <path d="M4 5v6c0 1.66 3.58 3 8 3s8-1.34 8-3V5M4 11v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6" stroke="currentColor" stroke-width="1.8" />
+                </svg>
+                <span>Data &amp; storage</span>
+              </button>
+              <button class="settings-nav-item" data-tab="about" type="button">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+                  <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8" />
+                  <path d="M12 16v-4M12 8h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                </svg>
+                <span>About</span>
+              </button>
+            </nav>
+
+            <div class="settings-modal-version">v0.1.0</div>
+          </aside>
+
+          <div class="settings-modal-main">
+            <header class="settings-modal-header">
+              <div>
+                <h2 id="settings-pane-title" class="settings-pane-title">General</h2>
+                <p id="settings-pane-sub" class="settings-pane-sub">Account, profile and how VeloMusic starts.</p>
+              </div>
+              <div class="settings-header-right">
+                <span id="settings-saved-pill" class="settings-saved-pill hidden">Saved</span>
+                <button id="settings-close-btn" class="settings-close-btn" type="button" aria-label="Close Settings">
+                  <svg width="14" height="14" viewBox="0 0 12 12" fill="none">
+                    <path d="M2.5 2.5L9.5 9.5M9.5 2.5L2.5 9.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+                  </svg>
+                </button>
+              </div>
+            </header>
+
+            <div class="settings-modal-body" id="settings-modal-body">
+              <!-- GENERAL TAB -->
+              <div class="settings-tab-pane" data-pane="general">
+                <div class="settings-group">
+                  <div class="settings-group-title">ACCOUNT</div>
+                  <div class="settings-card">
+                    <div class="settings-row">
+                      <div class="settings-row-left">
+                        <div id="settings-avatar-wrap" class="settings-avatar-wrap">
+                          <img id="settings-avatar-img" class="hidden" alt="Avatar" />
+                          <span id="settings-avatar-fallback">V</span>
+                        </div>
+                        <div class="settings-row-text">
+                          <div id="settings-account-status" class="settings-row-label">YouTube Music</div>
+                          <div id="settings-account-sub" class="settings-row-desc">Sign in to sync avatar, feed &amp; play history</div>
+                        </div>
+                      </div>
+                      <div class="settings-row-actions">
+                        <button id="settings-btn-sync-avatar" class="settings-btn-ghost" type="button">Sync</button>
+                        <button id="settings-btn-signin" class="settings-btn-primary" type="button">Sign In</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="settings-group">
+                  <div class="settings-group-title">PROFILE</div>
+                  <div class="settings-card">
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">Display Name</div>
+                        <div class="settings-row-desc">Shown in your Home greeting header</div>
+                      </div>
+                      <div class="settings-row-actions">
+                        <input id="settings-name-input" class="settings-input" type="text" maxlength="32" placeholder="Your name" />
+                        <button id="settings-btn-save-name" class="settings-btn-ghost" type="button">Save</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="settings-group">
+                  <div class="settings-group-title">SESSION &amp; STARTUP</div>
+                  <div class="settings-card">
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">Resume Last Song &amp; Position</div>
+                        <div class="settings-row-desc">Restore the song and exact timestamp you were playing before closing</div>
+                      </div>
+                      <label class="settings-switch">
+                        <input id="settings-toggle-resume-last" type="checkbox" checked />
+                        <span class="settings-slider"></span>
+                      </label>
+                    </div>
+                    <div class="settings-divider"></div>
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">Auto-Play on Resume</div>
+                        <div class="settings-row-desc">Start playing immediately instead of restoring paused</div>
+                      </div>
+                      <label class="settings-switch">
+                        <input id="settings-toggle-resume-autoplay" type="checkbox" />
+                        <span class="settings-slider"></span>
+                      </label>
+                    </div>
+                    <div class="settings-divider"></div>
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">Startup Page</div>
+                        <div class="settings-row-desc">Choose which page opens when VeloMusic launches</div>
+                      </div>
+                      <div class="settings-segmented" id="settings-startup-page-group">
+                        <button class="settings-seg-btn active" data-start="home" type="button">Home</button>
+                        <button class="settings-seg-btn" data-start="search" type="button">Search</button>
+                      </div>
+                    </div>
+                    <div class="settings-divider"></div>
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">Show Song in Window Title</div>
+                        <div class="settings-row-desc">Display the current track title in the app titlebar &amp; taskbar</div>
+                      </div>
+                      <label class="settings-switch">
+                        <input id="settings-toggle-window-title" type="checkbox" checked />
+                        <span class="settings-slider"></span>
+                      </label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- APPEARANCE TAB -->
+              <div class="settings-tab-pane hidden" data-pane="appearance">
+                <div class="settings-group">
+                  <div class="settings-group-title">THEME &amp; ACCENT</div>
+                  <div class="settings-card">
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">Accent Color</div>
+                        <div class="settings-row-desc">Highlight color for toggles, active tabs, and sliders</div>
+                      </div>
+                      <div class="settings-swatches" id="settings-accent-group">
+                        <button class="settings-swatch active" data-accent="#1db954" style="--sw:#1db954" title="Limusic Green" type="button"></button>
+                        <button class="settings-swatch" data-accent="#fa2d48" style="--sw:#fa2d48" title="Apple Red" type="button"></button>
+                        <button class="settings-swatch" data-accent="#3b82f6" style="--sw:#3b82f6" title="Ocean Blue" type="button"></button>
+                        <button class="settings-swatch" data-accent="#a855f7" style="--sw:#a855f7" title="Violet" type="button"></button>
+                        <button class="settings-swatch" data-accent="#f59e0b" style="--sw:#f59e0b" title="Amber" type="button"></button>
+                        <button class="settings-swatch" data-accent="#ec4899" style="--sw:#ec4899" title="Rose" type="button"></button>
+                        <button class="settings-swatch" data-accent="#06b6d4" style="--sw:#06b6d4" title="Cyan" type="button"></button>
+                        <button class="settings-swatch" data-accent="#ffffff" style="--sw:#ffffff" title="Monochrome" type="button"></button>
+                      </div>
+                    </div>
+                    <div class="settings-divider"></div>
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">UI Density</div>
+                        <div class="settings-row-desc">Adjust spacing across cards, shelves, and rows</div>
+                      </div>
+                      <div class="settings-segmented" id="settings-density-group">
+                        <button class="settings-seg-btn" data-density="compact" type="button">Compact</button>
+                        <button class="settings-seg-btn active" data-density="default" type="button">Default</button>
+                        <button class="settings-seg-btn" data-density="spacious" type="button">Spacious</button>
+                      </div>
+                    </div>
+                    <div class="settings-divider"></div>
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">Card Corner Radius</div>
+                        <div class="settings-row-desc">Roundness of album covers and feed cards</div>
+                      </div>
+                      <div class="settings-range-wrap">
+                        <input id="settings-card-radius-range" class="settings-range" type="range" min="0" max="24" step="2" value="12" />
+                        <span id="settings-card-radius-val" class="settings-range-val">12px</span>
+                      </div>
+                    </div>
+                    <div class="settings-divider"></div>
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">Card Hover Lift</div>
+                        <div class="settings-row-desc">Elevate and zoom cards smoothly on mouse hover</div>
+                      </div>
+                      <label class="settings-switch">
+                        <input id="settings-toggle-hover-lift" type="checkbox" checked />
+                        <span class="settings-slider"></span>
+                      </label>
+                    </div>
+                    <div class="settings-divider"></div>
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">Reduce Motion</div>
+                        <div class="settings-row-desc">Disable UI transitions and animations for lower CPU usage</div>
+                      </div>
+                      <label class="settings-switch">
+                        <input id="settings-toggle-reduce-motion" type="checkbox" />
+                        <span class="settings-slider"></span>
+                      </label>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="settings-group">
+                  <div class="settings-group-title">BACKGROUND &amp; WALLPAPER</div>
+                  <div class="settings-card">
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">Background Style</div>
+                        <div class="settings-row-desc">Desktop wallpaper, current track cover, or pure dark</div>
+                      </div>
+                      <div class="settings-segmented" id="settings-bg-mode-group">
+                        <button class="settings-seg-btn active" data-bg="wallpaper" type="button">Wallpaper</button>
+                        <button class="settings-seg-btn" data-bg="ambient" type="button">Track Cover</button>
+                        <button class="settings-seg-btn" data-bg="dark" type="button">Pure Dark</button>
+                      </div>
+                    </div>
+                    <div class="settings-divider"></div>
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">Background Blur</div>
+                        <div class="settings-row-desc">Adjust blur intensity behind the app</div>
+                      </div>
+                      <div class="settings-range-wrap">
+                        <input id="settings-blur-range" class="settings-range" type="range" min="0" max="120" step="2" value="68" />
+                        <span id="settings-blur-value" class="settings-range-val">68px</span>
+                      </div>
+                    </div>
+                    <div class="settings-divider"></div>
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">Background Brightness</div>
+                        <div class="settings-row-desc">Dim or brighten the blurred background</div>
+                      </div>
+                      <div class="settings-range-wrap">
+                        <input id="settings-brightness-range" class="settings-range" type="range" min="20" max="100" step="5" value="60" />
+                        <span id="settings-brightness-val" class="settings-range-val">60%</span>
+                      </div>
+                    </div>
+                    <div class="settings-divider"></div>
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">Background Saturation</div>
+                        <div class="settings-row-desc">Color richness of the blurred backdrop</div>
+                      </div>
+                      <div class="settings-range-wrap">
+                        <input id="settings-saturation-range" class="settings-range" type="range" min="50" max="200" step="10" value="120" />
+                        <span id="settings-saturation-val" class="settings-range-val">120%</span>
+                      </div>
+                    </div>
+                    <div class="settings-divider"></div>
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">Vignette Overlay</div>
+                        <div class="settings-row-desc">Soft dark gradient around the edges of the window</div>
+                      </div>
+                      <label class="settings-switch">
+                        <input id="settings-toggle-vignette" type="checkbox" checked />
+                        <span class="settings-slider"></span>
+                      </label>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="settings-group">
+                  <div class="settings-group-title">HOME &amp; SIDEBAR</div>
+                  <div class="settings-card">
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">Sidebar Width</div>
+                        <div class="settings-row-desc">Width of the expanded navigation sidebar</div>
+                      </div>
+                      <div class="settings-range-wrap">
+                        <input id="settings-sidebar-width-range" class="settings-range" type="range" min="180" max="280" step="4" value="220" />
+                        <span id="settings-sidebar-width-val" class="settings-range-val">220px</span>
+                      </div>
+                    </div>
+                    <div class="settings-divider"></div>
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">Show Home Greeting</div>
+                        <div class="settings-row-desc">Display "Good morning" header at the top of Home</div>
+                      </div>
+                      <label class="settings-switch">
+                        <input id="settings-toggle-greeting" type="checkbox" checked />
+                        <span class="settings-slider"></span>
+                      </label>
+                    </div>
+                    <div class="settings-divider"></div>
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">Show Profile Avatar</div>
+                        <div class="settings-row-desc">Display your YouTube avatar next to the greeting</div>
+                      </div>
+                      <label class="settings-switch">
+                        <input id="settings-toggle-avatar" type="checkbox" checked />
+                        <span class="settings-slider"></span>
+                      </label>
+                    </div>
+                    <div class="settings-divider"></div>
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">Show Mood Chips</div>
+                        <div class="settings-row-desc">Display quick mood filter pills on Home</div>
+                      </div>
+                      <label class="settings-switch">
+                        <input id="settings-toggle-moods" type="checkbox" checked />
+                        <span class="settings-slider"></span>
+                      </label>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="settings-group">
+                  <div class="settings-group-title">PLAYER BAR &amp; NOW PLAYING</div>
+                  <div class="settings-card">
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">Player Bar Cover Size</div>
+                        <div class="settings-row-desc">Thumbnail size in the bottom playback bar</div>
+                      </div>
+                      <div class="settings-segmented" id="settings-player-cover-group">
+                        <button class="settings-seg-btn" data-psize="44" type="button">Small</button>
+                        <button class="settings-seg-btn active" data-psize="52" type="button">Default</button>
+                        <button class="settings-seg-btn" data-psize="60" type="button">Large</button>
+                      </div>
+                    </div>
+                    <div class="settings-divider"></div>
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">Show Time Remaining</div>
+                        <div class="settings-row-desc">Show remaining time (-1:24) instead of total duration</div>
+                      </div>
+                      <label class="settings-switch">
+                        <input id="settings-toggle-time-remaining" type="checkbox" />
+                        <span class="settings-slider"></span>
+                      </label>
+                    </div>
+                    <div class="settings-divider"></div>
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">Animated Album Covers</div>
+                        <div class="settings-row-desc">Stream Apple Music motion covers when available</div>
+                      </div>
+                      <label class="settings-switch">
+                        <input id="settings-toggle-anim-covers" type="checkbox" checked />
+                        <span class="settings-slider"></span>
+                      </label>
+                    </div>
+                    <div class="settings-divider"></div>
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">Now Playing Cover Radius</div>
+                        <div class="settings-row-desc">Roundness of the large cover art in Now Playing</div>
+                      </div>
+                      <div class="settings-range-wrap">
+                        <input id="settings-np-radius-range" class="settings-range" type="range" min="0" max="32" step="2" value="18" />
+                        <span id="settings-np-radius-val" class="settings-range-val">18px</span>
+                      </div>
+                    </div>
+                    <div class="settings-divider"></div>
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">Lyrics Alignment</div>
+                        <div class="settings-row-desc">Align synced lyrics left or centered</div>
+                      </div>
+                      <div class="settings-segmented" id="settings-lyric-align-group">
+                        <button class="settings-seg-btn active" data-align="left" type="button">Left</button>
+                        <button class="settings-seg-btn" data-align="center" type="button">Center</button>
+                      </div>
+                    </div>
+                    <div class="settings-divider"></div>
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">Reset Appearance</div>
+                        <div class="settings-row-desc">Restore all visual settings to their defaults</div>
+                      </div>
+                      <button id="settings-btn-reset-appearance" class="settings-btn-ghost" type="button">Reset</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- PLAYBACK TAB -->
+              <div class="settings-tab-pane hidden" data-pane="playback">
+                <div class="settings-group">
+                  <div class="settings-group-title">QUEUE &amp; RADIO</div>
+                  <div class="settings-card">
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">Autoplay</div>
+                        <div class="settings-row-desc">Automatically queue similar songs when the queue nears the end</div>
+                      </div>
+                      <label class="settings-switch">
+                        <input id="settings-toggle-autoplay" type="checkbox" checked />
+                        <span class="settings-slider"></span>
+                      </label>
+                    </div>
+                    <div class="settings-divider"></div>
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">Shuffle</div>
+                        <div class="settings-row-desc">Play upcoming queue tracks in random order</div>
+                      </div>
+                      <label class="settings-switch">
+                        <input id="settings-toggle-shuffle" type="checkbox" />
+                        <span class="settings-slider"></span>
+                      </label>
+                    </div>
+                    <div class="settings-divider"></div>
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">Repeat Mode</div>
+                        <div class="settings-row-desc">Choose how playback repeats at the end of the queue</div>
+                      </div>
+                      <div class="settings-segmented" id="settings-repeat-group">
+                        <button class="settings-seg-btn active" data-repeat="Off" type="button">Off</button>
+                        <button class="settings-seg-btn" data-repeat="All" type="button">All</button>
+                        <button class="settings-seg-btn" data-repeat="One" type="button">One</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- LYRICS TAB -->
+              <div class="settings-tab-pane hidden" data-pane="lyrics">
+                <div class="settings-group">
+                  <div class="settings-group-title">DISPLAY &amp; MOTION</div>
+                  <div class="settings-card">
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">Active Lyric Glow</div>
+                        <div class="settings-row-desc">Soft white glow around the currently sung lyric line</div>
+                      </div>
+                      <label class="settings-switch">
+                        <input id="settings-toggle-lyric-glow" type="checkbox" checked />
+                        <span class="settings-slider"></span>
+                      </label>
+                    </div>
+                    <div class="settings-divider"></div>
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">Lyrics Text Size</div>
+                        <div class="settings-row-desc">Adjust lyric readability in Now Playing</div>
+                      </div>
+                      <div class="settings-segmented" id="settings-lyric-size-group">
+                        <button class="settings-seg-btn" data-size="0.88" type="button">Small</button>
+                        <button class="settings-seg-btn active" data-size="1" type="button">Default</button>
+                        <button class="settings-seg-btn" data-size="1.15" type="button">Large</button>
+                        <button class="settings-seg-btn" data-size="1.3" type="button">XL</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="settings-group">
+                  <div class="settings-group-title">PROVIDERS</div>
+                  <div class="settings-card">
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">Word-by-Word &amp; Line Sync Order</div>
+                        <div class="settings-row-desc">Unison (Word) → LyricsPlus (Apple) → LRCLIB → YouTube Music</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- HOTKEYS TAB -->
+              <div class="settings-tab-pane hidden" data-pane="shortcuts">
+                <div class="settings-group">
+                  <div class="settings-group-title">GENERAL</div>
+                  <div class="settings-card">
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">Enable Keyboard Shortcuts</div>
+                        <div class="settings-row-desc">Use single-key and Ctrl shortcuts across VeloMusic</div>
+                      </div>
+                      <label class="settings-switch">
+                        <input id="settings-toggle-hotkeys" type="checkbox" checked />
+                        <span class="settings-slider"></span>
+                      </label>
+                    </div>
+                    <div class="settings-divider"></div>
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">Windows Media Keys</div>
+                        <div class="settings-row-desc">Hardware Play/Pause, Next, Previous &amp; Taskbar controls</div>
+                      </div>
+                      <span class="settings-kbd-badge">Active</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="settings-group">
+                  <div class="settings-group-title">PLAYBACK</div>
+                  <div class="settings-card">
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">Play / Pause</div>
+                        <div class="settings-row-desc">Toggle current track playback</div>
+                      </div>
+                      <div class="settings-kbd-group"><span class="settings-kbd-badge">Space</span><span class="settings-kbd-badge">K</span></div>
+                    </div>
+                    <div class="settings-divider"></div>
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">Seek Backward 5s</div>
+                        <div class="settings-row-desc">Rewind the current song by 5 seconds</div>
+                      </div>
+                      <div class="settings-kbd-group"><span class="settings-kbd-badge">←</span><span class="settings-kbd-badge">J</span></div>
+                    </div>
+                    <div class="settings-divider"></div>
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">Seek Forward 5s</div>
+                        <div class="settings-row-desc">Skip ahead by 5 seconds</div>
+                      </div>
+                      <div class="settings-kbd-group"><span class="settings-kbd-badge">→</span><span class="settings-kbd-badge">L</span></div>
+                    </div>
+                    <div class="settings-divider"></div>
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">Previous Track</div>
+                        <div class="settings-row-desc">Restart or jump to previous song in queue</div>
+                      </div>
+                      <div class="settings-kbd-group"><span class="settings-kbd-badge">P</span><span class="settings-kbd-badge">Shift + ←</span></div>
+                    </div>
+                    <div class="settings-divider"></div>
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">Next Track</div>
+                        <div class="settings-row-desc">Skip to the next song in queue</div>
+                      </div>
+                      <div class="settings-kbd-group"><span class="settings-kbd-badge">N</span><span class="settings-kbd-badge">Shift + →</span></div>
+                    </div>
+                    <div class="settings-divider"></div>
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">Toggle Shuffle</div>
+                        <div class="settings-row-desc">Turn queue shuffle on or off</div>
+                      </div>
+                      <span class="settings-kbd-badge">S</span>
+                    </div>
+                    <div class="settings-divider"></div>
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">Cycle Repeat Mode</div>
+                        <div class="settings-row-desc">Switch between Off, Repeat All, and Repeat One</div>
+                      </div>
+                      <span class="settings-kbd-badge">R</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="settings-group">
+                  <div class="settings-group-title">VOLUME</div>
+                  <div class="settings-card">
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">Volume Up / Down</div>
+                        <div class="settings-row-desc">Adjust volume by 5%</div>
+                      </div>
+                      <div class="settings-kbd-group"><span class="settings-kbd-badge">↑</span><span class="settings-kbd-badge">↓</span></div>
+                    </div>
+                    <div class="settings-divider"></div>
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">Mute / Unmute</div>
+                        <div class="settings-row-desc">Toggle audio mute</div>
+                      </div>
+                      <span class="settings-kbd-badge">M</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="settings-group">
+                  <div class="settings-group-title">NAVIGATION &amp; NOW PLAYING</div>
+                  <div class="settings-card">
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">Quick Search (Spotlight)</div>
+                        <div class="settings-row-desc">Open floating search bar</div>
+                      </div>
+                      <span class="settings-kbd-badge">Ctrl + K</span>
+                    </div>
+                    <div class="settings-divider"></div>
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">Home / Search Page</div>
+                        <div class="settings-row-desc">Jump straight to Home or Search</div>
+                      </div>
+                      <div class="settings-kbd-group"><span class="settings-kbd-badge">1</span><span class="settings-kbd-badge">2</span></div>
+                    </div>
+                    <div class="settings-divider"></div>
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">Toggle Now Playing</div>
+                        <div class="settings-row-desc">Open or close the Now Playing screen</div>
+                      </div>
+                      <span class="settings-kbd-badge">F</span>
+                    </div>
+                    <div class="settings-divider"></div>
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">Fullscreen Now Playing</div>
+                        <div class="settings-row-desc">Enter or exit fullscreen mode</div>
+                      </div>
+                      <span class="settings-kbd-badge">F11</span>
+                    </div>
+                    <div class="settings-divider"></div>
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">Switch to Queue / Lyrics</div>
+                        <div class="settings-row-desc">Toggle Now Playing right panel tab</div>
+                      </div>
+                      <div class="settings-kbd-group"><span class="settings-kbd-badge">Q</span><span class="settings-kbd-badge">Y</span></div>
+                    </div>
+                    <div class="settings-divider"></div>
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">Back / Forward History</div>
+                        <div class="settings-row-desc">Navigate through visited pages</div>
+                      </div>
+                      <div class="settings-kbd-group"><span class="settings-kbd-badge">Alt + ←</span><span class="settings-kbd-badge">Alt + →</span></div>
+                    </div>
+                    <div class="settings-divider"></div>
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">Open Settings</div>
+                        <div class="settings-row-desc">Open or close this Settings modal</div>
+                      </div>
+                      <span class="settings-kbd-badge">Ctrl + ,</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="settings-group">
+                  <div class="settings-group-title">LYRICS SYNC</div>
+                  <div class="settings-card">
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">Nudge Lyrics Earlier / Later</div>
+                        <div class="settings-row-desc">Shift synced lyrics by -0.2s or +0.2s</div>
+                      </div>
+                      <div class="settings-kbd-group"><span class="settings-kbd-badge">[</span><span class="settings-kbd-badge">]</span></div>
+                    </div>
+                    <div class="settings-divider"></div>
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">Reset Lyrics Offset</div>
+                        <div class="settings-row-desc">Reset timing offset back to 0.0s</div>
+                      </div>
+                      <span class="settings-kbd-badge">\</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- DISCORD TAB -->
+              <div class="settings-tab-pane hidden" data-pane="discord">
+                <div class="settings-group">
+                  <div class="settings-group-title">RICH PRESENCE</div>
+                  <div class="settings-card">
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">Enable Discord Rich Presence</div>
+                        <div class="settings-row-desc">Show "Listening to" status, song cover, and progress bar on Discord</div>
+                      </div>
+                      <label class="settings-switch">
+                        <input id="settings-toggle-discord" type="checkbox" checked />
+                        <span class="settings-slider"></span>
+                      </label>
+                    </div>
+                    <div class="settings-divider"></div>
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">Discord Application ID</div>
+                        <div class="settings-row-desc">Pre-filled with your VeloMusic App ID</div>
+                      </div>
+                      <div class="settings-row-actions">
+                        <input id="settings-discord-appid" class="settings-input" type="text" value="1515050360706830519" placeholder="1515050360706830519" />
+                        <button id="settings-btn-discord-connect" class="settings-btn-primary" type="button">Connect</button>
+                      </div>
+                    </div>
+                    <div class="settings-divider"></div>
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">IPC Status</div>
+                        <div class="settings-row-desc">Connects to Discord Desktop, Vesktop, or arRPC (browser Discord requires arRPC + WebRichPresence)</div>
+                      </div>
+                      <span id="settings-discord-status" class="settings-kbd-badge">Waiting</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- SCROBBLING TAB -->
+              <div class="settings-tab-pane hidden" data-pane="scrobbling">
+                <div class="settings-group">
+                  <div class="settings-group-title">LISTENBRAINZ</div>
+                  <div class="settings-card">
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">Enable ListenBrainz</div>
+                        <div class="settings-row-desc">Submit "playing now" and scrobbles to listenbrainz.org</div>
+                      </div>
+                      <label class="settings-switch">
+                        <input id="settings-toggle-lb" type="checkbox" />
+                        <span class="settings-slider"></span>
+                      </label>
+                    </div>
+                    <div class="settings-divider"></div>
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">ListenBrainz User Token</div>
+                        <div class="settings-row-desc">Found in your ListenBrainz profile settings</div>
+                      </div>
+                      <div class="settings-row-actions">
+                        <input id="settings-lb-token" class="settings-input" type="password" placeholder="User token..." />
+                        <button id="settings-btn-save-scrobble" class="settings-btn-primary" type="button">Save</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="settings-group">
+                  <div class="settings-group-title">LAST.FM (NO PRO / NO API KEY NEEDED)</div>
+                  <div class="settings-card">
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">3rd-Party Windows SMTC Scrobbler</div>
+                        <div class="settings-row-desc">VeloMusic already broadcasts to Windows Media Controls (SMTC). Sign into your free Last.fm account in Pano Scrobbler or lastfm-scrobbler — no Last.fm Pro or API key required.</div>
+                      </div>
+                      <span class="settings-kbd-badge">SMTC Active</span>
+                    </div>
+                    <div class="settings-divider"></div>
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">Download 3rd-Party Scrobbler</div>
+                        <div class="settings-row-desc">Install once, sign into Last.fm, and leave it in your tray</div>
+                      </div>
+                      <div class="settings-row-actions">
+                        <button id="settings-btn-open-pano" class="settings-btn-primary" type="button">Pano Scrobbler</button>
+                        <button id="settings-btn-open-smtc-lfm" class="settings-btn-ghost" type="button">lastfm-scrobbler</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="settings-group">
+                  <div class="settings-group-title">LAST.FM (DIRECT API)</div>
+                  <div class="settings-card">
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">Enable Last.fm</div>
+                        <div class="settings-row-desc">Scrobble tracks after 50% playback to Last.fm</div>
+                      </div>
+                      <label class="settings-switch">
+                        <input id="settings-toggle-lfm" type="checkbox" />
+                        <span class="settings-slider"></span>
+                      </label>
+                    </div>
+                    <div class="settings-divider"></div>
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">API Key</div>
+                        <div class="settings-row-desc">Your Last.fm API key</div>
+                      </div>
+                      <input id="settings-lfm-key" class="settings-input" type="text" placeholder="API Key" />
+                    </div>
+                    <div class="settings-divider"></div>
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">API Secret</div>
+                        <div class="settings-row-desc">Your Last.fm shared secret</div>
+                      </div>
+                      <input id="settings-lfm-secret" class="settings-input" type="password" placeholder="API Secret" />
+                    </div>
+                    <div class="settings-divider"></div>
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">Username &amp; Password</div>
+                        <div class="settings-row-desc">Log in directly (still requires API Key &amp; Secret above)</div>
+                      </div>
+                      <div class="settings-row-actions">
+                        <input id="settings-lfm-user" class="settings-input" type="text" placeholder="Username" />
+                        <input id="settings-lfm-pass" class="settings-input" type="password" placeholder="Password" />
+                        <button id="settings-btn-login-lfm" class="settings-btn-ghost" type="button">Login</button>
+                      </div>
+                    </div>
+                    <div class="settings-divider"></div>
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">Session Key</div>
+                        <div class="settings-row-desc" id="settings-lfm-status">Enter API Key &amp; Secret, then click Login with API Key</div>
+                      </div>
+                      <div class="settings-row-actions">
+                        <input id="settings-lfm-sk" class="settings-input" type="password" placeholder="Session Key" />
+                        <button id="settings-btn-connect-lfm" class="settings-btn-ghost" type="button">Login with API Key</button>
+                        <button id="settings-btn-save-lfm" class="settings-btn-primary" type="button">Save</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- DATA & STORAGE TAB -->
+              <div class="settings-tab-pane hidden" data-pane="storage">
+                <div class="settings-group">
+                  <div class="settings-group-title">CACHE &amp; FEED</div>
+                  <div class="settings-card">
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">Home Feed</div>
+                        <div class="settings-row-desc">Force-reload your personalized YouTube Music recommendations</div>
+                      </div>
+                      <button id="settings-btn-refresh-feed" class="settings-btn-ghost" type="button">Refresh Feed</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- ABOUT TAB -->
+              <div class="settings-tab-pane hidden" data-pane="about">
+                <div class="settings-group">
+                  <div class="settings-group-title">VELOMUSIC</div>
+                  <div class="settings-card">
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">VeloMusic v0.1.0</div>
+                        <div class="settings-row-desc">Lightweight native music player powered by libmpv, yt-dlp, Tauri, and Limusic-style synced lyrics.</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Now Playing View (Big Cover + Word-by-Word Synced Lyrics / Queue + Fullscreen) -->
+      <section id="now-playing-view" class="now-playing-view hidden" aria-label="Now Playing">
+        <div class="np-ambient-layer" aria-hidden="true">
+          <img id="np-ambient-bg" class="np-ambient-bg hidden" alt="" />
+          <div class="np-ambient-scrim"></div>
+        </div>
+
+        <div class="np-topbar">
+          <button id="btn-np-close" class="np-icon-btn" type="button" title="Close Now Playing" aria-label="Close">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+              <path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+
+          <div class="np-topbar-right">
+            <span id="np-provider-badge" class="np-provider-badge hidden"></span>
+            <div id="np-sync-pill" class="np-sync-pill hidden" title="Lyrics timing offset">
+              <button id="btn-sync-minus" class="np-sync-step" type="button" aria-label="Earlier">−</button>
+              <span id="np-sync-value" class="np-sync-value">0.0s</span>
+              <button id="btn-sync-plus" class="np-sync-step" type="button" aria-label="Later">+</button>
+            </div>
+
+            <div class="np-tabs-pill">
+              <button id="np-tab-queue" class="np-tab-btn" type="button">Queue</button>
+              <button id="np-tab-lyrics" class="np-tab-btn active" type="button">Lyrics</button>
+            </div>
+
+            <button id="btn-np-fullscreen" class="np-icon-btn" type="button" title="Toggle Full Screen" aria-label="Full Screen">
+              <svg id="icon-np-enter-fs" width="16" height="16" viewBox="0 0 24 24" fill="none">
+                <path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <svg id="icon-np-exit-fs" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none">
+                <path d="M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M16 21v-3a2 2 0 0 1 2-2h3" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="np-stage">
+          <div class="np-left-col">
+            <div class="np-cover-wrap">
+              <img id="np-cover-img" class="hidden" alt="Cover" />
+              <video
+                id="np-cover-video"
+                class="np-cover-video hidden"
+                autoplay
+                loop
+                muted
+                playsinline
+              ></video>
+              <div id="np-cover-placeholder" class="cover-fallback-box">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none">
+                  <path d="M9 18V5l12-2v13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                  <circle cx="6" cy="18" r="3" stroke="currentColor" stroke-width="1.5" />
+                  <circle cx="18" cy="16" r="3" stroke="currentColor" stroke-width="1.5" />
+                </svg>
+              </div>
+            </div>
+
+            <div class="np-track-meta">
+              <div id="np-title" class="np-title">Not Playing</div>
+              <div id="np-artist" class="np-artist">No track selected</div>
+            </div>
+
+            <div class="np-inline-controls">
+              <div class="np-seek-row">
+                <input id="np-seek-slider" class="range-slider" type="range" min="0" max="100" step="0.1" value="0" />
+                <div class="np-time-row">
+                  <span id="np-time-elapsed" class="time-label">0:00</span>
+                  <span id="np-time-total" class="time-label">0:00</span>
+                </div>
+              </div>
+              <div class="np-transport-row">
+                <button class="ctrl-btn" id="np-btn-shuffle" title="Shuffle" type="button">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                    <path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </button>
+                <button class="ctrl-btn" id="np-btn-prev" title="Previous" type="button">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M6 6h2v12H6zm3.5 6l8.5 6V6z" />
+                  </svg>
+                </button>
+                <button class="np-play-btn" id="np-btn-play" title="Play / Pause" type="button">
+                  <svg id="np-icon-play" width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M8 5.14v14l11-7-11-7z" />
+                  </svg>
+                  <svg id="np-icon-pause" class="hidden" width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                    <rect x="6" y="5" width="4" height="14" rx="1" />
+                    <rect x="14" y="5" width="4" height="14" rx="1" />
+                  </svg>
+                </button>
+                <button class="ctrl-btn" id="np-btn-next" title="Next" type="button">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z" />
+                  </svg>
+                </button>
+                <button class="ctrl-btn" id="np-btn-repeat" title="Repeat" type="button">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                    <path d="M17 1l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                    <path d="M3 11V9a4 4 0 0 1 4-4h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                    <path d="M7 23l-4-4 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                    <path d="M21 13v2a4 4 0 0 1-4 4H3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="np-right-col">
+            <div id="np-lyrics-panel" class="np-panel">
+              <div id="np-lyrics-list" class="np-lyrics-list">
+                <div class="np-empty-state">Play a song to see synced lyrics.</div>
+              </div>
+            </div>
+
+            <div id="np-queue-panel" class="np-panel hidden">
+              <div class="np-queue-header">
+                <div class="np-queue-from">
+                  <span class="np-queue-from-label">Playing from</span>
+                  <span id="np-queue-source" class="np-queue-from-name">VeloMusic</span>
+                </div>
+                <label class="np-autoplay-toggle" title="Auto-queue similar songs">
+                  <span>Autoplay</span>
+                  <input id="np-autoplay-check" type="checkbox" checked />
+                  <span class="np-switch-track"></span>
+                </label>
+              </div>
+              <div id="np-queue-list" class="np-queue-list"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Centered Spotlight Search Overlay -->
+      <div id="spotlight-overlay" class="spotlight-overlay hidden" role="dialog" aria-modal="true" aria-label="Quick Search">
+        <div class="spotlight-box">
+          <div class="spotlight-input-row">
+            <svg class="spotlight-icon" width="18" height="18" viewBox="0 0 24 24" fill="none">
+              <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2" />
+              <path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            </svg>
+            <input
+              id="spotlight-input"
+              class="spotlight-input"
+              type="text"
+              placeholder="Search songs, artists, albums..."
+              autocomplete="off"
+            />
+            <span id="spotlight-spinner" class="spotlight-spinner hidden"></span>
+          </div>
+          <div id="spotlight-results" class="spotlight-results hidden"></div>
+        </div>
+      </div>
+
+      <!-- Apple-style Sequenced Welcome -->
+      <section id="welcome-screen" class="welcome-screen hidden">
+        <div class="welcome-aura" aria-hidden="true"></div>
+
+        <!-- Stage 0: Hello -->
+        <div id="welcome-stage-hello" class="apple-stage hidden">
+          <div class="apple-hello-word">Hello.</div>
+        </div>
+
+        <!-- Stage 1: What's your name? -->
+        <form id="welcome-step-name" class="apple-stage hidden">
+          <p class="apple-kicker">Welcome to VeloMusic</p>
+          <h1 class="apple-headline">What’s your name?</h1>
+          <div class="apple-input-wrap">
+            <input
+              id="welcome-name-input"
+              class="apple-input"
+              type="text"
+              placeholder="Your name"
+              maxlength="40"
+              autocomplete="off"
+            />
+          </div>
+          <div class="apple-cta-row">
+            <button id="welcome-name-next" class="apple-pill-btn" type="submit" disabled>
+              <span>Continue</span>
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
+                <path d="M6 3.5L10.5 8L6 12.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+          </div>
+        </form>
+
+        <!-- Stage 2: Google Sign-In -->
+        <div id="welcome-step-google" class="apple-stage hidden">
+          <p id="welcome-greeting" class="apple-kicker">Nice to meet you.</p>
+          <h1 class="apple-headline">Connect Google.</h1>
+          <p class="apple-subcopy">
+            Sign in via the mini browser so VeloMusic can sync your YouTube Music later.
+          </p>
+
+          <div id="welcome-google-status" class="apple-status hidden"></div>
+
+          <div class="apple-cta-stack">
+            <button id="welcome-google-btn" class="apple-google-pill" type="button">
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.5 3.8-5.5 3.8-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.9 1.5l2.7-2.6C16.9 3.2 14.7 2.2 12 2.2 6.6 2.2 2.2 6.6 2.2 12s4.4 9.8 9.8 9.8c5.7 0 9.4-4 9.4-9.6 0-.6-.1-1.1-.2-1.6H12z"/>
+              </svg>
+              <span id="welcome-google-btn-text">Sign in with Google</span>
+            </button>
+
+            <div class="apple-secondary-row">
+              <button id="welcome-back-btn" class="apple-text-btn" type="button">Back</button>
+              <button id="welcome-skip-btn" class="apple-text-btn" type="button">
+                Skip for now
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+      </main>
+
+      <!-- Spotify-style Right-Side Lyrics Drawer -->
+      <aside id="side-lyrics-drawer" class="side-lyrics-drawer hidden" aria-label="Lyrics Side Panel">
+        <div class="side-lyrics-header">
+          <div class="side-lyrics-title-wrap">
+            <span class="side-lyrics-kicker">Lyrics</span>
+            <span id="side-lyrics-song" class="side-lyrics-song">Not Playing</span>
+          </div>
+          <button id="side-lyrics-close" class="settings-close-btn" type="button" title="Close Lyrics">✕</button>
+        </div>
+        <div id="side-lyrics-body" class="side-lyrics-body">
+          <div class="home-feed-loading">Play a song to see synced lyrics.</div>
+        </div>
+      </aside>
+    </div>
+
+    <footer id="player-bar" class="player-bar">
+      <div id="player-left-open-np" class="player-left player-left-clickable" title="Open Now Playing">
+        <div class="cover-box">
+          <img id="player-cover-img" class="hidden" alt="Album cover" />
+          <svg id="player-cover-placeholder" width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <path d="M9 18V5l12-2v13" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+            <circle cx="6" cy="18" r="3" stroke="currentColor" stroke-width="1.7" />
+            <circle cx="18" cy="16" r="3" stroke="currentColor" stroke-width="1.7" />
+          </svg>
+        </div>
+        <div class="track-meta">
+          <div id="player-title" class="track-title">Not Playing</div>
+          <div id="player-artist" class="track-artist">No track selected</div>
+        </div>
+        <div class="player-quick-actions">
+          <button id="btn-like-track" class="ctrl-btn player-like-btn" title="Like Song" type="button" aria-label="Like Song">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+              <path d="M12 21s-7-4.5-9.2-8.7C1.1 9.1 2.7 5.5 6.3 5c2.1-.3 4 .7 5.7 2.5C13.7 5.7 15.6 4.7 17.7 5c3.6.5 5.2 4.1 3.5 7.3C19 16.5 12 21 12 21z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+            </svg>
+          </button>
+          <div class="playlist-picker-anchor">
+            <button id="btn-add-to-playlist" class="ctrl-btn" title="Add to Playlist" type="button" aria-label="Add to Playlist">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" />
+              </svg>
+            </button>
+            <div id="playlist-picker-popover" class="playlist-picker-popover hidden"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="player-center">
+        <div class="transport-row">
+          <button class="ctrl-btn" id="btn-shuffle" title="Shuffle" aria-label="Shuffle">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+              <path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+          <button class="ctrl-btn" id="btn-prev" title="Previous" aria-label="Previous">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M6 6h2v12H6zm3.5 6l8.5 6V6z" />
+            </svg>
+          </button>
+          <button class="play-btn" id="btn-play" title="Play / Pause" aria-label="Play or Pause">
+            <svg id="icon-play" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M8 5.14v14l11-7-11-7z" />
+            </svg>
+            <svg id="icon-pause" class="hidden" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+              <rect x="6" y="5" width="4" height="14" rx="1" />
+              <rect x="14" y="5" width="4" height="14" rx="1" />
+            </svg>
+          </button>
+          <button class="ctrl-btn" id="btn-next" title="Next" aria-label="Next">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z" />
+            </svg>
+          </button>
+          <button class="ctrl-btn" id="btn-repeat" title="Repeat" aria-label="Repeat">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+              <path d="M17 1l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M3 11V9a4 4 0 0 1 4-4h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M7 23l-4-4 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M21 13v2a4 4 0 0 1-4 4H3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span id="repeat-one-badge" class="repeat-badge hidden">1</span>
+          </button>
+        </div>
+
+        <div class="seek-row">
+          <span id="time-elapsed" class="time-label">0:00</span>
+          <input id="seek-slider" class="range-slider" type="range" min="0" max="100" step="0.1" value="0" />
+          <span id="time-total" class="time-label">0:00</span>
+        </div>
+      </div>
+
+      <div class="player-right">
+        <button class="ctrl-btn" id="btn-mute" title="Mute / Unmute" aria-label="Mute">
+          <svg id="icon-vol" width="17" height="17" viewBox="0 0 24 24" fill="none">
+            <path d="M11 5L6 9H2v6h4l5 4V5z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+          </svg>
+          <svg id="icon-muted" class="hidden" width="17" height="17" viewBox="0 0 24 24" fill="none">
+            <path d="M11 5L6 9H2v6h4l5 4V5z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+            <path d="M23 9l-6 6M17 9l6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+          </svg>
+        </button>
+        <input id="volume-slider" class="range-slider volume-slider" type="range" min="0" max="100" step="1" value="100" />
+        <button class="ctrl-btn" id="btn-side-lyrics" title="Lyrics Panel" type="button" aria-label="Lyrics Panel">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z" stroke="currentColor" stroke-width="1.8" />
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+    </footer>
+
+    <!-- Song Right-Click Context Menu -->
+    <div id="song-context-menu" class="song-context-menu hidden" role="menu"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.8/dist/hls.min.js"></script>
+    <script src="js/01-player.js"></script>
+    <script src="welcome/welcome.js"></script>
+    <script src="js/03-home.js"></script>
+    <script src="js/04-search.js"></script>
+    <script src="js/05-artist.js"></script>
+    <script src="js/06-now-playing.js"></script>
+    <script src="js/07-lyrics-engine.js"></script>
+    <script src="js/08-settings.js"></script>
+    <script src="js/09-playlists.js"></script>
+  </body>
+</html>

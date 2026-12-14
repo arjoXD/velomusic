@@ -1,0 +1,284 @@
+/* --- Welcome Screen (Apple-style floating typography) --- */
+.welcome-screen {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px;
+  background: #000000;
+  overflow: hidden;
+  transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.welcome-screen.exiting {
+  opacity: 0;
+  transform: scale(0.985);
+  filter: blur(10px);
+  pointer-events: none;
+}
+
+.welcome-aura {
+  position: absolute;
+  width: 520px;
+  height: 520px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(29, 185, 84, 0.14) 0%,
+    rgba(29, 185, 84, 0.04) 42%,
+    transparent 70%
+  );
+  filter: blur(40px);
+  pointer-events: none;
+  animation: auraBreath 7s ease-in-out infinite alternate;
+}
+
+@keyframes auraBreath {
+  0% {
+    transform: scale(0.92) translateY(8px);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(1.08) translateY(-8px);
+    opacity: 1;
+  }
+}
+
+.apple-stage {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 520px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.apple-stage.stage-enter {
+  animation: appleBlurIn 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.apple-stage.stage-exit {
+  animation: appleBlurOut 0.45s cubic-bezier(0.4, 0, 0.8, 0.6) forwards;
+  pointer-events: none;
+}
+
+@keyframes appleBlurIn {
+  0% {
+    opacity: 0;
+    transform: translateY(22px) scale(0.97);
+    filter: blur(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0px);
+  }
+}
+
+@keyframes appleBlurOut {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0px);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-16px) scale(1.02);
+    filter: blur(12px);
+  }
+}
+
+.apple-hello-word {
+  font-size: clamp(54px, 8vw, 76px);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  background: linear-gradient(180deg, #ffffff 15%, #9b9ba6 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.apple-kicker {
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: #1db954;
+  margin-bottom: 10px;
+}
+
+.apple-headline {
+  font-size: clamp(34px, 5vw, 46px);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+  color: #ffffff;
+  margin-bottom: 12px;
+}
+
+.apple-subcopy {
+  font-size: 15px;
+  color: #8e8e98;
+  line-height: 1.5;
+  max-width: 390px;
+  margin-bottom: 24px;
+}
+
+.apple-input-wrap {
+  width: 100%;
+  max-width: 320px;
+  margin: 14px 0 24px;
+}
+
+.apple-input {
+  width: 100%;
+  background: transparent;
+  border: none;
+  border-bottom: 1.5px solid #2b2b33;
+  padding: 12px 4px;
+  text-align: center;
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  color: #ffffff;
+  font-family: inherit;
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+  transition: border-color 0.25s ease;
+}
+
+.apple-input::placeholder {
+  color: #484852;
+}
+
+.apple-input:focus {
+  border-bottom-color: #1db954;
+}
+
+.apple-cta-row {
+  display: flex;
+  justify-content: center;
+}
+
+.apple-pill-btn {
+  height: 44px;
+  padding: 0 24px;
+  border: none;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #000000;
+  font-size: 14.5px;
+  font-weight: 600;
+  font-family: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.apple-pill-btn:hover:not(:disabled) {
+  transform: scale(1.03);
+  background: #f0f0f4;
+}
+
+.apple-pill-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.apple-pill-btn:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+
+.apple-cta-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  max-width: 280px;
+}
+
+.apple-google-pill {
+  width: 100%;
+  height: 46px;
+  padding: 0 22px;
+  border: 1px solid #2c2c34;
+  border-radius: 999px;
+  background: #121216;
+  color: #ffffff;
+  font-size: 14.5px;
+  font-weight: 600;
+  font-family: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  cursor: pointer;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.apple-google-pill:hover:not(:disabled) {
+  transform: scale(1.025);
+  background: #1a1a20;
+  border-color: #3d3d48;
+}
+
+.apple-google-pill:active:not(:disabled) {
+  transform: scale(0.975);
+}
+
+.apple-google-pill:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+.apple-secondary-row {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.apple-text-btn {
+  border: none;
+  background: transparent;
+  color: #7c7c88;
+  font-size: 13.5px;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  padding: 6px 8px;
+  transition: color 0.18s ease;
+}
+
+.apple-text-btn:hover {
+  color: #ffffff;
+}
+
+.apple-status {
+  font-size: 13px;
+  color: #a0a0ac;
+  margin-bottom: 18px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.apple-status.success {
+  color: #4ee484;
+  background: rgba(29, 185, 84, 0.12);
+  border-color: rgba(29, 185, 84, 0.32);
+}
+
