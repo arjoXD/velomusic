@@ -10,11 +10,8 @@
     <div id="app-loading-screen" class="app-loading-screen" aria-hidden="true">
       <div class="app-loading-logo">
         <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
-          <path d="M4 14v-2a8 8 0 0 1 16 0v2" stroke="#0d0d0f" stroke-width="2.1" stroke-linecap="round" />
-          <rect x="2.8" y="13" width="3.2" height="5.5" rx="1.4" fill="#0d0d0f" />
-          <rect x="18" y="13" width="3.2" height="5.5" rx="1.4" fill="#0d0d0f" />
-          <circle cx="12" cy="10.2" r="2.7" fill="#0d0d0f" />
-          <path d="M7.5 19.5c.9-2.2 2.6-3.3 4.5-3.3s3.6 1.1 4.5 3.3" stroke="#0d0d0f" stroke-width="2" stroke-linecap="round" />
+          <circle cx="12" cy="12" r="9" stroke="#0d0d0f" stroke-width="2.1" />
+          <circle cx="12" cy="12" r="3" fill="#0d0d0f" />
         </svg>
       </div>
       <div class="app-loading-title">VeloMusic</div>
@@ -37,12 +34,9 @@
 
       <div class="titlebar-center" data-tauri-drag-region>
         <span class="brand-badge" data-tauri-drag-region>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M4 14v-2a8 8 0 0 1 16 0v2" stroke="#0d0d0f" stroke-width="2.1" stroke-linecap="round" />
-            <rect x="2.8" y="13" width="3.2" height="5.5" rx="1.4" fill="#0d0d0f" />
-            <rect x="18" y="13" width="3.2" height="5.5" rx="1.4" fill="#0d0d0f" />
-            <circle cx="12" cy="10.2" r="2.7" fill="#0d0d0f" />
-            <path d="M7.5 19.5c.9-2.2 2.6-3.3 4.5-3.3s3.6 1.1 4.5 3.3" stroke="#0d0d0f" stroke-width="2" stroke-linecap="round" />
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" stroke="#0d0d0f" stroke-width="2.2" />
+            <circle cx="12" cy="12" r="3" fill="#0d0d0f" />
           </svg>
         </span>
         <span class="brand-name" data-tauri-drag-region>VeloMusic</span>
@@ -460,6 +454,27 @@
                         <button class="settings-seg-btn" data-density="compact" type="button">Compact</button>
                         <button class="settings-seg-btn active" data-density="default" type="button">Default</button>
                         <button class="settings-seg-btn" data-density="spacious" type="button">Spacious</button>
+                      </div>
+                    </div>
+                    <div class="settings-divider"></div>
+                    <div class="settings-row">
+                      <div class="settings-row-text">
+                        <div class="settings-row-label">App Logo</div>
+                        <div class="settings-row-desc">Choose your VeloMusic top bar &amp; splash icon</div>
+                      </div>
+                      <div class="settings-logo-group" id="settings-logo-group">
+                        <button class="settings-logo-btn" data-logo="eq" title="Equalizer Bars" type="button">
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="12" width="4" height="8" rx="1.5"/><rect x="10" y="5" width="4" height="15" rx="1.5"/><rect x="16" y="9" width="4" height="11" rx="1.5"/></svg>
+                        </button>
+                        <button class="settings-logo-btn" data-logo="headphones" title="Listener Headphones" type="button">
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M4 14v-2a8 8 0 0 1 16 0v2" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><rect x="2.8" y="13" width="3.2" height="5.5" rx="1.4" fill="currentColor"/><rect x="18" y="13" width="3.2" height="5.5" rx="1.4" fill="currentColor"/><circle cx="12" cy="10.2" r="2.6" fill="currentColor"/><path d="M7.5 19.5c.9-2.2 2.6-3.3 4.5-3.3s3.6 1.1 4.5 3.3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                        </button>
+                        <button class="settings-logo-btn" data-logo="note" title="Music Note" type="button">
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M9 17.5V5.5l10-2v12" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="17.5" r="2.5" fill="currentColor"/><circle cx="16.5" cy="15.5" r="2.5" fill="currentColor"/></svg>
+                        </button>
+                        <button class="settings-logo-btn active" data-logo="vinyl" title="Vinyl Disc" type="button">
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>
+                        </button>
                       </div>
                     </div>
                     <div class="settings-divider"></div>

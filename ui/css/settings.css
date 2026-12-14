@@ -778,6 +778,37 @@ body.density-spacious .playlist-grid {
   display: none !important;
 }
 
+.settings-logo-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.settings-logo-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  border: 2px solid transparent;
+  background: rgba(255, 255, 255, 0.08);
+  color: #f4f4f7;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.settings-logo-btn:hover {
+  transform: scale(1.08);
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.settings-logo-btn.active {
+  background: var(--accent, #1db954);
+  color: #0d0d0f;
+  border-color: #ffffff;
+}
+
 /* --- Group 1: Apple-Style Shared Timing, App Start, Page Changes, Hover/Click & Reduce Motion --- */
 @keyframes appleAppStart {
   from {

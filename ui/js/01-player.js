@@ -34,7 +34,11 @@
     syncMaximizedIcon();
   });
   btnClose?.addEventListener("click", () => appWindow.close());
-  window.addEventListener("resize", syncMaximizedIcon);
+  let resizeSyncTimer = null;
+  window.addEventListener("resize", () => {
+    clearTimeout(resizeSyncTimer);
+    resizeSyncTimer = setTimeout(syncMaximizedIcon, 120);
+  });
   syncMaximizedIcon();
 
   // --- Player Bar elements ---

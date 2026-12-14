@@ -169,7 +169,48 @@
   const settingsBtnDiscordConnect = document.getElementById("settings-btn-discord-connect");
   const settingsDiscordStatus = document.getElementById("settings-discord-status");
 
+  const APP_LOGO_SVGS = {
+    eq: (s) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="12" width="4" height="8" rx="1.5"/><rect x="10" y="5" width="4" height="15" rx="1.5"/><rect x="16" y="9" width="4" height="11" rx="1.5"/></svg>`,
+    headphones: (s) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M4 14v-2a8 8 0 0 1 16 0v2" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><rect x="2.8" y="13" width="3.2" height="5.5" rx="1.4" fill="currentColor"/><rect x="18" y="13" width="3.2" height="5.5" rx="1.4" fill="currentColor"/><circle cx="12" cy="10.2" r="2.6" fill="currentColor"/><path d="M7.5 19.5c.9-2.2 2.6-3.3 4.5-3.3s3.6 1.1 4.5 3.3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
+    note: (s) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M9 17.5V5.5l10-2v12" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="17.5" r="2.5" fill="currentColor"/><circle cx="16.5" cy="15.5" r="2.5" fill="currentColor"/></svg>`,
+    vinyl: (s) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2.1"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>`,
+  };
+
+  function applyAppLogo() {
+    const id = localStorage.getItem("velomusic.logo") || "vinyl";
+    const mk = APP_LOGO_SVGS[id] || APP_LOGO_SVGS.vinyl;
+    const badge = document.querySelector(".brand-badge");
+    if (badge) {
+      badge.style.paddingBottom = "0";
+      badge.style.alignItems = "center";
+      badge.style.color = "#0d0d0f";
+      badge.innerHTML = mk(12);
+    }
+    const loader = document.querySelector(".app-loading-logo");
+    if (loader) {
+      loader.style.paddingBottom = "0";
+      loader.style.alignItems = "center";
+      loader.style.color = "#0d0d0f";
+      loader.innerHTML = mk(28);
+    }
+    const logoGroup = document.getElementById("settings-logo-group");
+    if (logoGroup) {
+      for (const b of logoGroup.querySelectorAll(".settings-logo-btn")) {
+        b.classList.toggle("active", b.dataset.logo === id);
+      }
+    }
+  }
+
+  document.getElementById("settings-logo-group")?.addEventListener("click", (e) => {
+    const btn = e.target.closest(".settings-logo-btn");
+    if (!btn) return;
+    localStorage.setItem("velomusic.logo", btn.dataset.logo || "eq");
+    applyAppLogo();
+    flashSettingsSaved();
+  });
+
   function applyAppearancePrefs() {
+    applyAppLogo();
     const root = document.documentElement;
     const accent = localStorage.getItem("velomusic.accent") || "#1db954";
     root.style.setProperty("--accent", accent);

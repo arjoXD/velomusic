@@ -342,7 +342,7 @@
       appLoadingScreen.classList.add("done");
     }
   };
-  setTimeout(dismissAppLoader, 900);
+  setTimeout(dismissAppLoader, 450);
 
   invoke("get_profile").then((profile) => {
     dismissAppLoader();
