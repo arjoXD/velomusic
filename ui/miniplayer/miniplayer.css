@@ -1,60 +1,126 @@
-/* --- Mini-Player (Picture-in-Picture) Mode --- */
-body.mini-player .titlebar {
-  height: 28px;
-  min-height: 28px;
-  padding-left: 10px;
+/* --- Mini Player --- */
+#mini { display: none; }
+
+body.mini-player > .titlebar,
+body.mini-player > .workspace-body,
+body.mini-player > .player-bar { display: none !important; }
+
+body.mini-player #mini {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: flex;
+  overflow: hidden;
+  background: #17171a;
+  color: #fff;
+  user-select: none;
 }
 
-body.mini-player .titlebar-left,
-body.mini-player #btn-queue,
-body.mini-player #btn-minimize,
-body.mini-player #btn-maximize,
-body.mini-player .titlebar-divider {
-  display: none !important;
+#mini .mini-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
 
-body.mini-player .titlebar-center {
-  justify-content: flex-start;
-  padding-left: 10px;
+/* Cover is a full-height square, flush to the window edge */
+#mini .mini-art {
+  position: relative;
+  flex: none;
+  height: 100%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  background: #222227;
+  color: #66666f;
+}
+#mini .mini-art img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
-body.mini-player #btn-mini-player {
-  color: var(--accent, #1db954);
-}
-
-body.mini-player .workspace-body {
-  display: none !important;
-}
-
-body.mini-player .player-bar {
+#mini .mini-main {
+  position: relative;
   flex: 1;
-  height: auto;
-  min-height: 0;
-  padding: 10px 14px;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 10px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 10px 10px 8px 14px;
 }
 
-body.mini-player .player-right,
-body.mini-player .seek-row,
-body.mini-player #btn-shuffle,
-body.mini-player #btn-repeat,
-body.mini-player #btn-like-track,
-body.mini-player #btn-add-to-playlist {
-  display: none !important;
+#mini .mini-head { display: flex; gap: 2px; align-items: flex-start; }
+#mini .mini-meta { flex: 1; min-width: 0; }
+#mini .mini-title,
+#mini .mini-artist,
+#mini .mini-lyric {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#mini .mini-title { font-size: 14px; font-weight: 650; line-height: 19px; }
+#mini .mini-artist { font-size: 12px; line-height: 16px; color: rgba(255, 255, 255, 0.65); }
+#mini .mini-lyric { font-size: 13px; line-height: 20px; min-height: 20px; font-weight: 600; }
+
+#mini button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.75);
+  cursor: pointer;
+}
+#mini button:hover { color: #fff; background: rgba(255, 255, 255, 0.12); }
+#mini button:focus-visible,
+#mini .mini-seek:focus-visible { outline: 2px solid var(--accent, #1db954); outline-offset: 1px; }
+#mini .mini-head button { width: 24px; height: 24px; }
+
+#mini .mini-controls { display: flex; align-items: center; gap: 4px; }
+#mini [data-act="like"] { margin-left: -7px; }
+#mini [data-act="like"].liked { color: var(--accent, #1db954); }
+#mini [data-act="like"].liked svg { fill: currentColor; }
+#mini [data-act="play"] { width: 34px; height: 34px; background: #fff; color: #111; }
+#mini [data-act="play"]:hover { background: #fff; color: #111; transform: scale(1.06); }
+#mini [data-act="play"].buffering { opacity: 0.55; }
+#mini .mini-time {
+  margin-left: auto;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, 0.6);
+  white-space: nowrap;
 }
 
-body.mini-player .player-center {
-  width: auto;
-  justify-self: end;
+#mini .mini-seek {
+  appearance: none;
+  width: 100%;
+  height: 12px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
 }
-
-body.mini-player .transport-row {
-  gap: 6px;
+#mini .mini-seek::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--accent, #1db954) var(--fill, 0%), rgba(255, 255, 255, 0.22) var(--fill, 0%));
 }
-
-body.mini-player .cover-box {
-  width: 46px;
-  height: 46px;
-  min-width: 46px;
+#mini .mini-seek::-webkit-slider-thumb {
+  appearance: none;
+  width: 9px;
+  height: 9px;
+  margin-top: -3px;
+  border-radius: 50%;
+  background: #fff;
+  opacity: 0;
 }
+#mini:hover .mini-seek::-webkit-slider-thumb,
+#mini .mini-seek:focus-visible::-webkit-slider-thumb { opacity: 1; }
+#mini .mini-seek:disabled { cursor: default; }

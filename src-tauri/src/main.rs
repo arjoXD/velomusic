@@ -2244,8 +2244,8 @@ fn set_mini_player(
 ) -> Result<(), String> {
     if enabled {
         let _ = window.unmaximize();
-        let _ = window.set_min_size(Some(tauri::LogicalSize::new(340.0, 104.0)));
-        let _ = window.set_size(tauri::LogicalSize::new(380.0, 114.0));
+        let _ = window.set_min_size(Some(tauri::LogicalSize::new(340.0, 148.0)));
+        let _ = window.set_size(tauri::LogicalSize::new(380.0, 148.0));
         let _ = window.set_always_on_top(true);
     } else {
         let _ = window.set_always_on_top(false);

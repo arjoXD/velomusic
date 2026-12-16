@@ -520,7 +520,8 @@
           performance.now() - appBootMs > 2500 &&
           typeof openNowPlaying === "function" &&
           typeof npOpen !== "undefined" &&
-          !npOpen
+          !npOpen &&
+          !document.body.classList.contains("mini-player")
         ) {
           openNowPlaying("lyrics");
         }
