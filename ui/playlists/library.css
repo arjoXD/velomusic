@@ -1,0 +1,37 @@
+/* --- Library --- */
+#playlists-view .lib-subtitle, #playlist-new-input, #playlist-create-btn { display: none; }
+.pll-tabs { display: flex; flex-wrap: wrap; gap: 4px; align-self: flex-start; padding: 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.07); }
+.pll-tabs button { border: 0; border-radius: 999px; padding: 7px 14px; background: none; color: rgba(255, 255, 255, 0.65); font: inherit; font-size: 13px; cursor: pointer; }
+.pll-tabs button[aria-pressed="true"] { background: rgba(255, 255, 255, 0.13); color: #fff; }
+.pll-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px 12px; padding: 8px 0 24px; }
+.pll-card { position: relative; min-width: 0; border-radius: 10px; }
+.pll-card:hover { background: rgba(255, 255, 255, 0.07); }
+.pll-open { display: flex; flex-direction: column; gap: 8px; width: 100%; padding: 8px; border: 0; background: none; color: #fff; font: inherit; text-align: left; cursor: pointer; }
+.pll-cover { display: grid; place-items: center; width: 100%; aspect-ratio: 1; border-radius: 6px; overflow: hidden; background: #26262b; font-size: 36px; color: rgba(255, 255, 255, 0.6); }
+.pll-cover > * { width: 100%; height: 100%; min-height: 0; object-fit: cover; }
+.pll-cover.mosaic { grid-template: 1fr 1fr / 1fr 1fr; }
+.pll-card.round .pll-cover { border-radius: 50%; }
+.pll-card.round .pll-open { text-align: center; }
+.pll-card.liked .pll-cover { background: linear-gradient(160deg, #8b6cf6, #ff5ca8); color: #fff; }
+.pll-card.recent .pll-cover { color: var(--accent, #1db954); }
+.pll-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pll-text > * { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.pll-text strong { font-size: 14px; }
+.pll-card small, .pll-song small, .pll-empty { font-size: 12px; color: rgba(255, 255, 255, 0.6); }
+.pll-play, .pll-pin { position: absolute; border: 0; cursor: pointer; opacity: 0; }
+.pll-play { right: 14px; bottom: 52px; width: 38px; height: 38px; border-radius: 50%; background: var(--accent, #1db954); color: #000; }
+.pll-pin { right: 14px; top: 14px; padding: 4px 10px; border-radius: 999px; background: rgba(0, 0, 0, 0.75); color: #fff; font-size: 11px; }
+.pll-card:hover button, .pll-card:focus-within button { opacity: 1; }
+.pll-card button:disabled { display: none; }
+.pll-grid.songs { grid-template-columns: 1fr; gap: 2px; }
+.pll-song { display: flex; align-items: center; gap: 12px; padding: 6px; border: 0; border-radius: 8px; background: none; color: #fff; font: inherit; text-align: left; cursor: pointer; }
+.pll-song:hover { background: rgba(255, 255, 255, 0.08); }
+.pll-song .pll-cover { flex: none; width: 42px; font-size: 18px; }
+.pll-song .pll-text { flex: 1; }
+.pll-dialog { width: min(480px, 90vw); padding: 24px; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 18px; background: #1d171d; color: #fff; }
+.pll-dialog::backdrop { background: rgba(0, 0, 0, 0.65); }
+.pll-dialog h2 { margin: 0 0 6px; font-size: 17px; }
+.pll-dialog p { color: rgba(255, 255, 255, 0.65); font-size: 13px; }
+.pll-dialog input { width: 100%; box-sizing: border-box; margin-bottom: 14px; }
+.pll-dialog > .settings-btn-primary { float: right; }
+.pll-close { position: absolute; top: 16px; right: 16px; border: 0; background: none; color: #fff; cursor: pointer; }

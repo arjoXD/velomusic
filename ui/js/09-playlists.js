@@ -839,7 +839,9 @@
           thumb.appendChild(createCoverImg({ ...tr, video_id: tr.id }));
           const textCol = document.createElement("div");
           textCol.className = "lm-pl-row-text";
-          textCol.innerHTML = `<div class="lm-pl-row-title">${tr.title}</div><div class="lm-pl-row-artist">${tr.artist || subtitle || "—"}</div>`;
+          textCol.innerHTML = `<div class="lm-pl-row-title"></div><div class="lm-pl-row-artist"></div>`;
+          textCol.firstChild.textContent = tr.title;
+          textCol.lastChild.textContent = tr.artist || subtitle || "—";
           songCell.appendChild(thumb);
           songCell.appendChild(textCol);
           row.appendChild(songCell);
@@ -968,78 +970,7 @@
       }
     }
 
-    const grid = document.createElement("div");
-    grid.className = "playlist-grid";
-
-    const addSmartCard = (id, name, count, cls, iconSvg) => {
-      const card = document.createElement("button");
-      card.type = "button";
-      card.className = "playlist-card";
-      const coverBox = document.createElement("div");
-      coverBox.className = `playlist-cover-box ${cls}`;
-      coverBox.innerHTML = iconSvg;
-      const nameEl = document.createElement("div");
-      nameEl.className = "playlist-card-name";
-      nameEl.textContent = name;
-      const countEl = document.createElement("div");
-      countEl.className = "playlist-card-count";
-      countEl.textContent = `${count} song${count === 1 ? "" : "s"}`;
-      card.appendChild(coverBox);
-      card.appendChild(nameEl);
-      card.appendChild(countEl);
-      card.addEventListener("click", () => {
-        activePlaylistId = id;
-        playlistFilterText = "";
-        renderPlaylistsUI();
-      });
-      grid.appendChild(card);
-    };
-
-    addSmartCard(
-      "__liked__",
-      "Liked Songs",
-      (userLibraryCache.liked || []).length,
-      "smart-liked",
-      `<svg width="42" height="42" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7-4.5-9.2-8.7C1.1 9.1 2.7 5.5 6.3 5c2.1-.3 4 .7 5.7 2.5C13.7 5.7 15.6 4.7 17.7 5c3.6.5 5.2 4.1 3.5 7.3C19 16.5 12 21 12 21z"/></svg>`,
-    );
-
-    addSmartCard(
-      "__recent__",
-      "Recently Played",
-      (userLibraryCache.recent || []).length,
-      "smart-recent",
-      `<svg width="42" height="42" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 7v5l3.5 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`,
-    );
-
-    for (const pl of pls) {
-      const card = document.createElement("button");
-      card.type = "button";
-      card.className = "playlist-card";
-      const coverBox = document.createElement("div");
-      coverBox.className = "playlist-cover-box";
-      const thumbUrl = pl.custom_cover || pl.tracks[0]?.thumbnail_url;
-      if (thumbUrl) {
-        coverBox.appendChild(createCoverImg({ thumbnail_url: thumbUrl, video_id: pl.tracks[0]?.id || null }));
-      } else {
-        coverBox.innerHTML = `<svg width="36" height="36" viewBox="0 0 24 24" fill="none"><path d="M4 6h12M4 11h12M4 16h7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M16 14v5.5a2 2 0 1 1-1.5-1.93V14l5-1v4.5a2 2 0 1 1-1.5-1.93" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`;
-      }
-      const nameEl = document.createElement("div");
-      nameEl.className = "playlist-card-name";
-      nameEl.textContent = pl.name;
-      const countEl = document.createElement("div");
-      countEl.className = "playlist-card-count";
-      countEl.textContent = `${pl.tracks.length} song${pl.tracks.length === 1 ? "" : "s"}`;
-      card.appendChild(coverBox);
-      card.appendChild(nameEl);
-      card.appendChild(countEl);
-      card.addEventListener("click", () => {
-        activePlaylistId = pl.id;
-        playlistFilterText = "";
-        renderPlaylistsUI();
-      });
-      grid.appendChild(card);
-    }
-    playlistsContent.appendChild(grid);
+    renderPlaylistLibrary();
   }
 
   async function loadAndRenderPlaylists() {
