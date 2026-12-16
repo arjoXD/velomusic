@@ -72,55 +72,167 @@ fn extract_yt_video_id(track: &SavedTrack) -> Option<String> {
     None
 }
 
-fn push_ytmusic_like_state(app: &tauri::AppHandle, video_id: String, desired_liked: bool) {
-    if let Some(prev) = app.get_webview_window("yt-like-push") {
-        let _ = prev.close();
+#[derive(Clone)]
+enum BgSyncJob {
+    History { gen: u64 },
+    Like { gen: u64, desired: &'static str },
+}
+
+static BG_SYNC_GEN: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+static BG_SYNC_JOB: std::sync::Mutex<Option<BgSyncJob>> = std::sync::Mutex::new(None);
+
+fn bg_sync_init_script() -> &'static str {
+    r#"
+      (() => {
+        if (location.href === 'about:blank') return;
+        const origMuted = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'muted');
+        const origVol = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'volume');
+        const forceMute = (el) => {
+          try {
+            if (origMuted && origMuted.set) origMuted.set.call(el, true);
+            if (origVol && origVol.set) origVol.set.call(el, 0);
+          } catch (_) {}
+        };
+        try {
+          Object.defineProperty(HTMLMediaElement.prototype, 'muted', {
+            get() { return true; },
+            set() { forceMute(this); },
+            configurable: true
+          });
+          Object.defineProperty(HTMLMediaElement.prototype, 'volume', {
+            get() { return 0; },
+            set() { forceMute(this); },
+            configurable: true
+          });
+        } catch (_) {}
+        // Block image downloads & decoding in the hidden sync window
+        try {
+          const imgSrcDesc = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
+          if (imgSrcDesc && imgSrcDesc.set) {
+            Object.defineProperty(HTMLImageElement.prototype, 'src', {
+              get() { return ''; },
+              set() {},
+              configurable: true
+            });
+          }
+          const s = document.createElement('style');
+          s.textContent = 'img, yt-img-shadow { display: none !important; }';
+          (document.head || document.documentElement).appendChild(s);
+        } catch (_) {}
+        // Immediate mute/pause on media events + slower 450ms fallback timer
+        const clampMedia = (el) => {
+          forceMute(el);
+          if (el.currentTime > 0.6 && !el.paused) {
+            try { el.pause(); } catch (_) {}
+          }
+        };
+        document.addEventListener('play', (e) => { if (e.target && e.target.tagName) clampMedia(e.target); }, true);
+        document.addEventListener('loadedmetadata', (e) => { if (e.target && e.target.tagName) clampMedia(e.target); }, true);
+        setInterval(() => {
+          document.querySelectorAll('video, audio').forEach(clampMedia);
+        }, 450);
+        try {
+          const origConnect = AudioNode.prototype.connect;
+          AudioNode.prototype.connect = function (dest, ...rest) {
+            if (dest && this.context && dest === this.context.destination) {
+              const g = this.context.createGain();
+              g.gain.value = 0;
+              return origConnect.call(this, g);
+            }
+            return origConnect.call(this, dest, ...rest);
+          };
+        } catch (_) {}
+      })();
+    "#
+}
+
+fn run_bg_ytmusic_sync(app: &tauri::AppHandle, video_id: &str, job: BgSyncJob) {
+    let Ok(url) = format!("https://music.youtube.com/watch?v={video_id}").parse::<tauri::Url>() else {
+        return;
+    };
+    let job_gen = match &job {
+        BgSyncJob::History { gen } | BgSyncJob::Like { gen, .. } => *gen,
+    };
+    if let Ok(mut guard) = BG_SYNC_JOB.lock() {
+        *guard = Some(job);
     }
-    let url_str = format!("https://music.youtube.com/watch?v={video_id}");
-    let Ok(url) = url_str.parse() else { return };
-    let desired = if desired_liked { "true" } else { "false" };
-    let _ = WebviewWindowBuilder::new(app, "yt-like-push", WebviewUrl::External(url))
-        .title("SyncLike")
+
+    if let Some(existing) = app.get_webview_window("yt-bg-sync") {
+        let _ = existing.navigate(url);
+        let win_clone = existing.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_secs(6));
+            if BG_SYNC_GEN.load(Ordering::SeqCst) == job_gen {
+                if let Ok(blank) = "about:blank".parse() {
+                    let _ = win_clone.navigate(blank);
+                }
+            }
+        });
+        return;
+    }
+
+    if let Ok(win) = WebviewWindowBuilder::new(app, "yt-bg-sync", WebviewUrl::External(url))
+        .title("VeloMusic Sync")
         .user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
         .visible(false)
-        .inner_size(640.0, 480.0)
+        .inner_size(400.0, 300.0)
+        .initialization_script(bg_sync_init_script())
         .on_page_load(move |win, payload| {
             if matches!(payload.event(), PageLoadEvent::Finished)
                 && payload.url().host_str() == Some("music.youtube.com")
             {
-                let script = format!(
-                    r#"
-                    (function(){{
-                      const desired = "{desired}";
-                      let tries = 0;
-                      const t = setInterval(() => {{
-                        tries++;
-                        document.querySelectorAll('video,audio').forEach(m => {{ m.muted = true; try {{ m.pause(); }} catch(_){{}} }});
-                        const btn = document.querySelector('ytmusic-player-bar ytmusic-like-button-renderer #button-shape-like button, ytmusic-player-bar ytmusic-like-button-renderer button[aria-label*="Like"]');
-                        if (btn) {{
-                          clearInterval(t);
-                          const pressed = btn.getAttribute('aria-pressed');
-                          if (pressed !== desired) {{
-                            btn.click();
-                          }}
-                          setTimeout(() => {{ document.title = '__VELO_LIKE_DONE__'; }}, 700);
-                        }} else if (tries >= 20) {{
-                          clearInterval(t);
-                          document.title = '__VELO_LIKE_DONE__';
-                        }}
-                      }}, 400);
-                    }})();
-                    "#
-                );
-                let _ = win.eval(&script);
+                let cur_job = BG_SYNC_JOB.lock().ok().and_then(|g| g.clone());
+                if let Some(BgSyncJob::Like { desired, .. }) = cur_job {
+                    let script = format!(
+                        r#"
+                        (function(){{
+                          const desired = "{desired}";
+                          let tries = 0;
+                          const t = setInterval(() => {{
+                            tries++;
+                            const btn = document.querySelector('ytmusic-player-bar ytmusic-like-button-renderer #button-shape-like button, ytmusic-player-bar ytmusic-like-button-renderer button[aria-label*="Like"]');
+                            if (btn) {{
+                              clearInterval(t);
+                              if (btn.getAttribute('aria-pressed') !== desired) {{
+                                btn.click();
+                              }}
+                              setTimeout(() => {{ document.title = '__VELO_LIKE_DONE__'; }}, 700);
+                            }} else if (tries >= 15) {{
+                              clearInterval(t);
+                              document.title = '__VELO_LIKE_DONE__';
+                            }}
+                          }}, 450);
+                        }})();
+                        "#
+                    );
+                    let _ = win.eval(&script);
+                }
             }
         })
         .on_document_title_changed(|win, title| {
             if title == "__VELO_LIKE_DONE__" {
-                let _ = win.close();
+                if let Ok(blank) = "about:blank".parse() {
+                    let _ = win.navigate(blank);
+                }
             }
         })
-        .build();
+        .build()
+    {
+        std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_secs(6));
+            if BG_SYNC_GEN.load(Ordering::SeqCst) == job_gen {
+                if let Ok(blank) = "about:blank".parse() {
+                    let _ = win.navigate(blank);
+                }
+            }
+        });
+    }
+}
+
+fn push_ytmusic_like_state(app: &tauri::AppHandle, video_id: String, desired_liked: bool) {
+    let gen = BG_SYNC_GEN.fetch_add(1, Ordering::SeqCst) + 1;
+    let desired = if desired_liked { "true" } else { "false" };
+    run_bg_ytmusic_sync(app, &video_id, BgSyncJob::Like { gen, desired });
 }
 
 #[tauri::command]
@@ -2214,71 +2326,12 @@ fn extract_youtube_video_id(url: &str) -> Option<String> {
 }
 
 fn sync_youtube_history_play(app: &tauri::AppHandle, video_id: &str) {
-    if let Some(prev) = app.get_webview_window("yt-history-sync") {
-        let _ = prev.close();
-    }
-
-    let Ok(url) = format!("https://music.youtube.com/watch?v={video_id}").parse() else {
-        return;
-    };
-
-    let mute_init = r#"
-      (() => {
-        const origMuted = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'muted');
-        const origVol = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'volume');
-        const forceMute = (el) => {
-          try {
-            if (origMuted && origMuted.set) origMuted.set.call(el, true);
-            if (origVol && origVol.set) origVol.set.call(el, 0);
-          } catch (_) {}
-        };
-        try {
-          Object.defineProperty(HTMLMediaElement.prototype, 'muted', {
-            get() { return true; },
-            set() { forceMute(this); },
-            configurable: true
-          });
-          Object.defineProperty(HTMLMediaElement.prototype, 'volume', {
-            get() { return 0; },
-            set() { forceMute(this); },
-            configurable: true
-          });
-        } catch (_) {}
-        setInterval(() => {
-          document.querySelectorAll('video, audio').forEach((el) => {
-            forceMute(el);
-            if (el.currentTime > 0.6 && !el.paused) {
-              try { el.pause(); } catch (_) {}
-            }
-          });
-        }, 100);
-        try {
-          const origConnect = AudioNode.prototype.connect;
-          AudioNode.prototype.connect = function (dest, ...rest) {
-            if (dest && this.context && dest === this.context.destination) {
-              const g = this.context.createGain();
-              g.gain.value = 0;
-              return origConnect.call(this, g);
-            }
-            return origConnect.call(this, dest, ...rest);
-          };
-        } catch (_) {}
-      })();
-    "#;
-
-    if let Ok(win) = WebviewWindowBuilder::new(app, "yt-history-sync", WebviewUrl::External(url))
-        .title("History Sync")
-        .user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
-        .visible(false)
-        .inner_size(640.0, 480.0)
-        .initialization_script(mute_init)
-        .build()
-    {
-        std::thread::spawn(move || {
-            std::thread::sleep(std::time::Duration::from_secs(6));
-            let _ = win.close();
-        });
-    }
+    let gen = BG_SYNC_GEN.fetch_add(1, Ordering::SeqCst) + 1;
+    let app_h = app.clone();
+    let vid = video_id.to_string();
+    let _ = app.run_on_main_thread(move || {
+        run_bg_ytmusic_sync(&app_h, &vid, BgSyncJob::History { gen });
+    });
 }
 
 #[tauri::command]
