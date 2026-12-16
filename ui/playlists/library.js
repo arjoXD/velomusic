@@ -353,3 +353,109 @@
     newBtn.addEventListener("click", plNewPlaylist);
     view.querySelector(".lib-actions").append(importBtn, newBtn);
   })();
+
+  // --- Limusic-Style Playlist Suggestions Pill ---
+  let plSuggestOpen = false;
+  const plSuggestCache = new Map();
+
+  function renderPlaylistSuggestionsPill(plObj) {
+    if (!plObj || !playlistsContent) return;
+    const wrap = plEl("div", "pll-suggest-wrap");
+
+    const panel = plEl("div", "pll-suggest-panel");
+    if (!plSuggestOpen) panel.classList.add("hidden");
+
+    const pill = plEl("button", "pll-suggest-pill");
+    const thumbs = plEl("span", "pll-suggest-thumbs");
+    const previewTracks = (plObj.tracks || []).filter((t) => t.thumbnail_url).slice(0, 2);
+    if (previewTracks.length) {
+      for (const t of previewTracks) {
+        const img = document.createElement("img");
+        img.alt = "";
+        img.src = t.thumbnail_url;
+        thumbs.appendChild(img);
+      }
+    } else {
+      thumbs.appendChild(plEl("span", "", "♫"));
+    }
+    const label = plEl("span", "", "Suggestions");
+    const chev = plEl("span", "", plSuggestOpen ? "⌄" : "⌃");
+    pill.append(thumbs, label, chev);
+
+    const loadSuggestions = async () => {
+      panel.textContent = "";
+      const head = plEl("div", "pll-suggest-head");
+      head.append(plEl("span", "", "Recommended for this playlist"));
+      const refreshBtn = plEl("button", "pll-suggest-add", "↻");
+      refreshBtn.title = "Refresh suggestions";
+      refreshBtn.addEventListener("click", async () => {
+        plSuggestCache.delete(plObj.id);
+        await loadSuggestions();
+      });
+      head.appendChild(refreshBtn);
+      panel.appendChild(head);
+
+      let list = plSuggestCache.get(plObj.id);
+      if (!list) {
+        const loading = plEl("p", "pll-empty", "Finding songs...");
+        panel.appendChild(loading);
+        const seed = plObj.tracks?.[0]
+          ? `${plObj.tracks[0].artist} ${plObj.tracks[0].title}`
+          : plObj.name;
+        try {
+          const hits = await invoke("search_ytmusic", { query: seed });
+          const existing = new Set((plObj.tracks || []).map((t) => t.webpage_url || t.id));
+          list = (Array.isArray(hits) ? hits : [])
+            .filter((h) => !existing.has(h.webpage_url) && !existing.has(h.id))
+            .slice(0, 6);
+          plSuggestCache.set(plObj.id, list);
+        } catch (_) {
+          list = [];
+        }
+        loading.remove();
+      }
+
+      if (!list.length) {
+        panel.appendChild(plEl("p", "pll-empty", "No suggestions found."));
+        return;
+      }
+
+      for (const hit of list) {
+        const row = plEl("div", "pll-suggest-row");
+        const text = plEl("span", "pll-text");
+        text.append(plEl("strong", "", hit.title), plEl("small", "", hit.artist || "YouTube Music"));
+        const addBtn = plEl("button", "pll-suggest-add", "+ Add");
+        addBtn.addEventListener("click", async () => {
+          addBtn.disabled = true;
+          addBtn.textContent = "Added";
+          try {
+            await invoke("add_track_to_playlist", {
+              playlistId: plObj.id,
+              track: { ...hit, source: "youtube" },
+            });
+            await refreshUserLibraryCache();
+            renderPlaylistsUI();
+          } catch (_) {
+            addBtn.disabled = false;
+            addBtn.textContent = "+ Add";
+          }
+        });
+        row.append(plCover({ tracks: [hit] }, "♫"), text, addBtn);
+        panel.appendChild(row);
+      }
+    };
+
+    if (plSuggestOpen) {
+      loadSuggestions();
+    }
+
+    pill.addEventListener("click", () => {
+      plSuggestOpen = !plSuggestOpen;
+      panel.classList.toggle("hidden", !plSuggestOpen);
+      chev.textContent = plSuggestOpen ? "⌄" : "⌃";
+      if (plSuggestOpen) loadSuggestions();
+    });
+
+    wrap.append(panel, pill);
+    playlistsContent.appendChild(wrap);
+  }
