@@ -444,39 +444,11 @@ pub fn compute_stats_response(
             }
             keys.into_iter()
                 .map(|(y, m)| TimelinePoint {
-                    label: format!("{} '{}02", MONTH_SHORT[(m - 1) as usize], y.rem_euclid(100)),
+                    label: format!("{} '{:02}", MONTH_SHORT[(m - 1) as usize], y.rem_euclid(100)),
                     secs: month_totals.get(&(y, m)).copied().unwrap_or(0),
-                })
-                .map(|mut p| {
-                    if p.label.ends_with("02") && p.label.contains('\'') {
-                        // Format cleanly as "Dec '26"
-                    }
-                    p
                 })
                 .collect()
         }
-    };
-
-    // Reformat "all" timeline labels cleanly.
-    let timeline = if range == "all" {
-        let mut month_totals: HashMap<(i32, u32), u64> = HashMap::new();
-        for (&d, &s) in &range_day_secs {
-            let (y, m, _) = civil_from_days(d);
-            *month_totals.entry((y, m)).or_insert(0) += s;
-        }
-        let mut keys: Vec<(i32, u32)> = month_totals.keys().copied().collect();
-        keys.sort();
-        if keys.len() > 12 {
-            keys = keys.split_off(keys.len() - 12);
-        }
-        keys.into_iter()
-            .map(|(y, m)| TimelinePoint {
-                label: format!("{} '{:02}", MONTH_SHORT[(m - 1) as usize], y.rem_euclid(100)),
-                secs: month_totals.get(&(y, m)).copied().unwrap_or(0),
-            })
-            .collect()
-    } else {
-        timeline
     };
 
     // Aggregate top songs, artists, and albums over the selected range.
