@@ -1,37 +1,199 @@
 /* --- Library --- */
 #playlists-view .lib-subtitle, #playlist-new-input, #playlist-create-btn { display: none; }
-.pll-tabs { display: flex; flex-wrap: wrap; gap: 4px; align-self: flex-start; padding: 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.07); }
-.pll-tabs button { border: 0; border-radius: 999px; padding: 7px 14px; background: none; color: rgba(255, 255, 255, 0.65); font: inherit; font-size: 13px; cursor: pointer; }
-.pll-tabs button[aria-pressed="true"] { background: rgba(255, 255, 255, 0.13); color: #fff; }
-.pll-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px 12px; padding: 8px 0 24px; }
-.pll-card { position: relative; min-width: 0; border-radius: 10px; }
-.pll-card:hover { background: rgba(255, 255, 255, 0.07); }
+#playlists-view .lib-header { align-items: center; margin-bottom: 14px; }
+#playlists-view .lib-actions { gap: 10px; }
+
+.pll-header-btn {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  color: #f0f0f5;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.pll-header-btn:hover { background: rgba(255, 255, 255, 0.11); border-color: rgba(255, 255, 255, 0.22); }
+
+.pll-exp-badge {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #25d366;
+  background: rgba(29, 185, 84, 0.15);
+  border: 1px solid rgba(29, 185, 84, 0.32);
+  padding: 2px 6px;
+  border-radius: 5px;
+  text-transform: uppercase;
+}
+
+.pll-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-self: flex-start;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+.pll-tabs button {
+  border: 0;
+  border-radius: 999px;
+  padding: 7px 14px;
+  background: none;
+  color: rgba(255, 255, 255, 0.65);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.pll-tabs button:hover { color: #fff; }
+.pll-tabs button[aria-pressed="true"] { background: rgba(255, 255, 255, 0.14); color: #fff; font-weight: 600; }
+
+.pll-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+  gap: 18px 14px;
+  padding: 12px 0 28px;
+}
+.pll-card { position: relative; min-width: 0; border-radius: 12px; transition: background-color 0.15s ease; }
+.pll-card:hover { background: rgba(255, 255, 255, 0.06); }
 .pll-open { display: flex; flex-direction: column; gap: 8px; width: 100%; padding: 8px; border: 0; background: none; color: #fff; font: inherit; text-align: left; cursor: pointer; }
-.pll-cover { display: grid; place-items: center; width: 100%; aspect-ratio: 1; border-radius: 6px; overflow: hidden; background: #26262b; font-size: 36px; color: rgba(255, 255, 255, 0.6); }
+.pll-cover { display: grid; place-items: center; width: 100%; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: #222227; font-size: 36px; color: rgba(255, 255, 255, 0.6); }
 .pll-cover > * { width: 100%; height: 100%; min-height: 0; object-fit: cover; }
 .pll-cover.mosaic { grid-template: 1fr 1fr / 1fr 1fr; }
 .pll-card.round .pll-cover { border-radius: 50%; }
 .pll-card.round .pll-open { text-align: center; }
-.pll-card.liked .pll-cover { background: linear-gradient(160deg, #8b6cf6, #ff5ca8); color: #fff; }
-.pll-card.recent .pll-cover { color: var(--accent, #1db954); }
+.pll-card.liked .pll-cover { background: linear-gradient(155deg, #8b6cf6, #ec58b4); color: #fff; }
+.pll-card.recent .pll-cover { background: #26262b; color: var(--accent, #1db954); }
+
 .pll-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .pll-text > * { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.pll-text strong { font-size: 14px; }
-.pll-card small, .pll-song small, .pll-empty { font-size: 12px; color: rgba(255, 255, 255, 0.6); }
-.pll-play, .pll-pin { position: absolute; border: 0; cursor: pointer; opacity: 0; }
-.pll-play { right: 14px; bottom: 52px; width: 38px; height: 38px; border-radius: 50%; background: var(--accent, #1db954); color: #000; }
-.pll-pin { right: 14px; top: 14px; padding: 4px 10px; border-radius: 999px; background: rgba(0, 0, 0, 0.75); color: #fff; font-size: 11px; }
+.pll-text strong { font-size: 13.5px; font-weight: 600; }
+.pll-card small, .pll-song small, .pll-empty { font-size: 12px; color: rgba(255, 255, 255, 0.56); }
+
+.pll-play, .pll-pin { position: absolute; border: 0; cursor: pointer; opacity: 0; transition: opacity 0.15s ease; }
+.pll-play { right: 14px; bottom: 54px; width: 38px; height: 38px; border-radius: 50%; background: var(--accent, #1db954); color: #000; display: grid; place-items: center; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5); }
+.pll-pin { right: 14px; top: 14px; padding: 4px 10px; border-radius: 999px; background: rgba(0, 0, 0, 0.78); color: #fff; font-size: 11px; font-weight: 600; }
 .pll-card:hover button, .pll-card:focus-within button { opacity: 1; }
 .pll-card button:disabled { display: none; }
+
 .pll-grid.songs { grid-template-columns: 1fr; gap: 2px; }
-.pll-song { display: flex; align-items: center; gap: 12px; padding: 6px; border: 0; border-radius: 8px; background: none; color: #fff; font: inherit; text-align: left; cursor: pointer; }
+.pll-song { display: flex; align-items: center; gap: 12px; padding: 6px 8px; border: 0; border-radius: 8px; background: none; color: #fff; font: inherit; text-align: left; cursor: pointer; }
 .pll-song:hover { background: rgba(255, 255, 255, 0.08); }
-.pll-song .pll-cover { flex: none; width: 42px; font-size: 18px; }
+.pll-song .pll-cover { flex: none; width: 42px; border-radius: 6px; font-size: 18px; }
 .pll-song .pll-text { flex: 1; }
-.pll-dialog { width: min(480px, 90vw); padding: 24px; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 18px; background: #1d171d; color: #fff; }
-.pll-dialog::backdrop { background: rgba(0, 0, 0, 0.65); }
-.pll-dialog h2 { margin: 0 0 6px; font-size: 17px; }
-.pll-dialog p { color: rgba(255, 255, 255, 0.65); font-size: 13px; }
-.pll-dialog input { width: 100%; box-sizing: border-box; margin-bottom: 14px; }
-.pll-dialog > .settings-btn-primary { float: right; }
-.pll-close { position: absolute; top: 16px; right: 16px; border: 0; background: none; color: #fff; cursor: pointer; }
+.pll-heading { font-size: 16px; font-weight: 700; color: #fff; margin: 4px 0 8px; }
+
+/* --- Modals (Create Playlist & Import from Spotify) --- */
+.pll-dialog {
+  width: min(500px, 92vw);
+  padding: 26px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 22px;
+  background: #1a181c;
+  color: #fff;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.8);
+  margin: auto;
+}
+.pll-dialog::backdrop { background: rgba(0, 0, 0, 0.68); }
+.pll-dlg-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+.pll-dlg-title-wrap { display: flex; align-items: center; gap: 10px; }
+.pll-dlg-title-wrap h2 { margin: 0; font-size: 18px; font-weight: 700; }
+.pll-dlg-intro { margin: 0 0 18px; color: rgba(255, 255, 255, 0.66); font-size: 13px; line-height: 1.45; }
+.pll-close {
+  width: 28px; height: 28px; border: 0; border-radius: 50%;
+  background: transparent; color: rgba(255, 255, 255, 0.7);
+  display: grid; place-items: center; cursor: pointer; font-size: 15px;
+}
+.pll-close:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+
+.pll-pill-input {
+  width: 100%;
+  box-sizing: border-box;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.04);
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+  margin-bottom: 14px;
+}
+.pll-pill-input:focus { border-color: var(--accent, #1db954); }
+
+.pll-radio-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; }
+.pll-radio-card {
+  width: 100%;
+  padding: 13px 16px;
+  border-radius: 14px;
+  border: 1.5px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.03);
+  color: #fff;
+  font: inherit;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.pll-radio-card:hover { background: rgba(255, 255, 255, 0.06); }
+.pll-radio-card.active {
+  border-color: var(--accent, #1db954);
+  background: color-mix(in srgb, var(--accent, #1db954) 10%, transparent);
+}
+.pll-radio-dot {
+  width: 16px; height: 16px; border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  display: grid; place-items: center; flex: none;
+}
+.pll-radio-card.active .pll-radio-dot { border-color: var(--accent, #1db954); }
+.pll-radio-card.active .pll-radio-dot::after {
+  content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent, #1db954);
+}
+.pll-radio-meta { display: flex; flex-direction: column; gap: 2px; }
+.pll-radio-meta strong { font-size: 13.5px; font-weight: 700; }
+.pll-radio-meta span { font-size: 12px; color: rgba(255, 255, 255, 0.6); }
+
+.pll-dlg-footer { display: flex; justify-content: flex-end; gap: 10px; }
+.pll-btn-ghost {
+  height: 36px; padding: 0 16px; border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06); color: #fff;
+  font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.pll-btn-ghost:hover { background: rgba(255, 255, 255, 0.12); }
+.pll-btn-green {
+  height: 36px; padding: 0 18px; border-radius: 999px; border: 0;
+  background: #1db954; color: #041309;
+  font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+}
+.pll-btn-green:hover { filter: brightness(1.08); }
+.pll-btn-green:disabled { opacity: 0.5; cursor: default; }
+
+.pll-import-card {
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.025);
+  border-radius: 16px;
+  padding: 16px;
+  margin-bottom: 12px;
+}
+.pll-import-card-title { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; margin-bottom: 5px; }
+.pll-import-card-desc { font-size: 12.5px; color: rgba(255, 255, 255, 0.62); line-height: 1.4; margin: 0 0 12px; }
+.pll-import-row { display: flex; align-items: center; gap: 8px; }
+.pll-import-row .pll-pill-input { margin-bottom: 0; flex: 1; height: 40px; font-size: 13px; }
+.pll-import-status { font-size: 12.5px; color: #5ee68e; margin-top: 10px; min-height: 18px; }

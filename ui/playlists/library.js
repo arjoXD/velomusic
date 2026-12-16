@@ -1,6 +1,6 @@
   // --- Playlist library overview ---
   let plTab = "all";
-  let plFilter = ""; // artist or album picked from their tab
+  let plFilter = "";
 
   function plEl(tag, cls, text) {
     const el = document.createElement(tag);
@@ -17,7 +17,6 @@
     renderPlaylistsUI();
   }
 
-  // Four different covers make a mosaic, fewer show the first one
   function plCover(pl, symbol) {
     const box = plEl("span", "pll-cover");
     const seen = new Set();
@@ -29,11 +28,13 @@
     return box;
   }
 
-  function plCard({ id, name, tracks, pl, cls = "", symbol = "♫" }) {
+  function plCard({ id, name, tracks, pl, cls = "", symbol = "♫", subOverride = "" }) {
     const card = plEl("div", `pll-card ${cls}`);
     const open = plEl("button", "pll-open");
     const text = plEl("span", "pll-text");
-    text.append(plEl("strong", "", name), plEl("small", "", plCount(tracks.length)));
+    const kindTag = pl?.storage_kind === "ytmusic" ? "YouTube Music · " : pl?.storage_kind === "csv" ? "On this device · " : "";
+    const sub = subOverride || `${kindTag}${plCount(tracks.length)}`;
+    text.append(plEl("strong", "", name), plEl("small", "", sub));
     open.append(plCover(pl || { tracks }, symbol), text);
     open.addEventListener("click", () => plOpen(id));
 
@@ -79,6 +80,15 @@
     return card;
   }
 
+  const PL_TABS = [
+    ["all", "All", `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="8" cy="12" r="4"/><circle cx="16" cy="12" r="4"/></svg>`],
+    ["playlists", "Playlists", `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 6h12M4 11h12M4 16h8"/></svg>`],
+    ["albums", "Albums", `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="4" y="4" width="16" height="16" rx="2"/><circle cx="12" cy="12" r="3"/></svg>`],
+    ["artists", "Artists", `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>`],
+    ["songs", "Songs", `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M9 18V5l10-2v13"/><circle cx="6" cy="18" r="3"/></svg>`],
+    ["local", "Local", `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="4" y="4" width="16" height="12" rx="2"/><path d="M8 20h8"/></svg>`],
+  ];
+
   function renderPlaylistLibrary() {
     const liked = userLibraryCache.liked || [];
     const recent = userLibraryCache.recent || [];
@@ -90,8 +100,10 @@
     });
 
     const tabs = plEl("div", "pll-tabs");
-    for (const [id, label] of [["all", "All"], ["playlists", "Playlists"], ["albums", "Albums"], ["artists", "Artists"], ["songs", "Songs"]]) {
-      const b = plEl("button", "", label);
+    for (const [id, label, iconSvg] of PL_TABS) {
+      const b = plEl("button", "");
+      b.innerHTML = `${iconSvg}<span></span>`;
+      b.lastChild.textContent = label;
       b.setAttribute("aria-pressed", String(plTab === id));
       b.addEventListener("click", () => {
         plTab = id;
@@ -104,10 +116,14 @@
     const grid = plEl("div", "pll-grid");
     if (plTab === "all" || plTab === "playlists") {
       grid.append(
-        plCard({ id: "__liked__", name: "Liked Songs", tracks: liked, cls: "liked", symbol: "♥" }),
         plCard({ id: "__recent__", name: "Recently Played", tracks: recent, cls: "recent", symbol: "↺" }),
+        plCard({ id: "__liked__", name: "Liked Music", tracks: liked, cls: "liked", symbol: "👍", subOverride: `Auto playlist · ${plCount(liked.length)}` }),
         ...pls.map((pl) => plCard({ id: pl.id, name: pl.name, tracks: pl.tracks, pl }))
       );
+    }
+    if (plTab === "local") {
+      const localPls = pls.filter((p) => p.storage_kind !== "ytmusic");
+      grid.append(...localPls.map((pl) => plCard({ id: pl.id, name: pl.name, tracks: pl.tracks, pl })));
     }
     if (plTab === "albums") {
       grid.append(...plGroups(songs, (t) => t.album).map(([name, list]) => plGroupCard(name, list)));
@@ -134,12 +150,24 @@
   }
 
   // --- Dialogs ---
-  function plDialog(title, intro) {
+  function plDialog(title, intro, badgeText = "", iconHtml = "") {
     const dlg = plEl("dialog", "pll-dialog");
+    const head = plEl("div", "pll-dlg-head");
+    const tw = plEl("div", "pll-dlg-title-wrap");
+    if (iconHtml) {
+      const ic = plEl("span");
+      ic.innerHTML = iconHtml;
+      tw.appendChild(ic);
+    }
+    tw.appendChild(plEl("h2", "", title));
+    if (badgeText) tw.appendChild(plEl("span", "pll-exp-badge", badgeText));
     const close = plEl("button", "pll-close", "✕");
     close.setAttribute("aria-label", "Close");
     close.addEventListener("click", () => dlg.close());
-    dlg.append(close, plEl("h2", "", title), plEl("p", "", intro));
+    head.append(tw, close);
+
+    const p = plEl("p", "pll-dlg-intro", intro);
+    dlg.append(head, p);
     dlg.addEventListener("close", () => dlg.remove());
     dlg.addEventListener("keydown", (e) => e.stopPropagation());
     document.body.appendChild(dlg);
@@ -148,31 +176,57 @@
   }
 
   function plNewPlaylist() {
-    const dlg = plDialog("Create Playlist", "Saved on this computer. No account needed.");
-    const input = plEl("input", "settings-input");
+    const dlg = plDialog("Create Playlist", "Create a new playlist to organize your songs.");
+    const input = plEl("input", "pll-pill-input");
     input.maxLength = 48;
     input.placeholder = "My Favorite Tracks";
     input.setAttribute("aria-label", "Playlist name");
-    const create = plEl("button", "settings-btn-primary", "Create");
+
+    let storageKind = "ytmusic";
+    const radioList = plEl("div", "pll-radio-list");
+    const opts = [
+      { kind: "ytmusic", title: "YouTube Music", sub: "On your account, wherever you sign in" },
+      { kind: "csv", title: "This device", sub: "No account needed, it stays on this computer" },
+    ];
+    const cards = [];
+    for (const opt of opts) {
+      const card = plEl("button", `pll-radio-card${opt.kind === storageKind ? " active" : ""}`);
+      const dot = plEl("span", "pll-radio-dot");
+      const meta = plEl("span", "pll-radio-meta");
+      meta.append(plEl("strong", "", opt.title), plEl("span", "", opt.sub));
+      card.append(dot, meta);
+      card.addEventListener("click", () => {
+        storageKind = opt.kind;
+        for (const c of cards) c.classList.toggle("active", c === card);
+      });
+      cards.push(card);
+      radioList.appendChild(card);
+    }
+
+    const footer = plEl("div", "pll-dlg-footer");
+    const cancel = plEl("button", "pll-btn-ghost", "Cancel");
+    cancel.addEventListener("click", () => dlg.close());
+    const create = plEl("button", "pll-btn-green", "Create");
     const submit = async () => {
       const name = input.value.trim();
       if (!name) return input.focus();
+      create.disabled = true;
       try {
-        await invoke("create_playlist", { name, storageKind: "csv" });
+        await invoke("create_playlist", { name, storageKind });
+        dlg.close();
+        await loadAndRenderPlaylists();
       } catch (err) {
-        dlg.querySelector("p").textContent = `Couldn't create the playlist: ${err}`;
-        return;
+        dlg.querySelector(".pll-dlg-intro").textContent = `Couldn't create the playlist: ${err}`;
+        create.disabled = false;
       }
-      dlg.close();
-      await loadAndRenderPlaylists();
     };
     create.addEventListener("click", submit);
     input.addEventListener("keydown", (e) => e.key === "Enter" && submit());
-    dlg.append(input, create);
+    footer.append(cancel, create);
+    dlg.append(input, radioList, footer);
     input.focus();
   }
 
-  // Quoted fields may hold commas, quotes and newlines
   function plParseCsv(text) {
     const rows = [[""]];
     let quoted = false;
@@ -196,52 +250,106 @@
     return rows.filter((r) => r[title]).map((r) => ({ title: r[title], artist: r[artist] || "" }));
   }
 
+  async function importMatchedTracks(dlg, statusEl, playlistName, wanted) {
+    const pl = await invoke("create_playlist", { name: playlistName.slice(0, 48), storageKind: "csv" });
+    let added = 0;
+    for (const [i, w] of wanted.entries()) {
+      if (!dlg.isConnected) break;
+      statusEl.textContent = `Matching ${i + 1} of ${wanted.length}: ${w.title}`;
+      try {
+        const [hit] = await invoke("search_ytmusic", { query: `${w.title} ${w.artist}` });
+        if (!hit) continue;
+        await invoke("add_track_to_playlist", { playlistId: pl.id, track: { ...hit, source: "youtube" } });
+        added++;
+      } catch (_) {}
+    }
+    statusEl.textContent = `Added ${added} of ${wanted.length} songs to “${pl.name}”.`;
+    await loadAndRenderPlaylists();
+  }
+
   function plImport() {
-    const dlg = plDialog("Import from Spotify", "Choose a CSV from Exportify, TuneMyMusic or Soundiiz. Each song is matched on YouTube Music.");
-    const file = plEl("input");
-    file.type = "file";
-    file.accept = ".csv";
-    file.setAttribute("aria-label", "CSV file");
-    const status = dlg.querySelector("p");
-    file.addEventListener("change", async () => {
-      const chosen = file.files[0];
+    const spotifySvg = `<svg width="20" height="20" viewBox="0 0 24 24" fill="#1db954"><circle cx="12" cy="12" r="10"/><path d="M7.5 9.8c3.2-.9 6.8-.6 9.6.8M8.2 13c2.6-.7 5.5-.5 7.8.7M8.9 16c2-.5 4.2-.3 6 .5" stroke="#08140b" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg>`;
+    const dlg = plDialog(
+      "Import from Spotify",
+      "Bring your playlists over. It all runs on this computer: Spotify is only asked for the playlist, YouTube Music only for the songs.",
+      "EXPERIMENTAL",
+      spotifySvg
+    );
+
+    const status = plEl("div", "pll-import-status");
+
+    // Card 1: Paste a link
+    const linkCard = plEl("div", "pll-import-card");
+    const linkTitle = plEl("div", "pll-import-card-title", "Paste a link");
+    const linkDesc = plEl("p", "pll-import-card-desc", "Any public playlist or album. In Spotify, open its \u2022\u2022\u2022 menu, then Share, then Copy link.");
+    const linkRow = plEl("div", "pll-import-row");
+    const urlInput = plEl("input", "pll-pill-input");
+    urlInput.placeholder = "https://open.spotify.com/playlist/...";
+    const contBtn = plEl("button", "pll-btn-green", "Continue");
+    contBtn.addEventListener("click", async () => {
+      const url = urlInput.value.trim();
+      if (!url) return urlInput.focus();
+      contBtn.disabled = true;
+      status.textContent = "Fetching Spotify playlist...";
+      try {
+        const res = await invoke("fetch_spotify_playlist_tracks", { url });
+        await importMatchedTracks(dlg, status, res.name || "Spotify Import", res.tracks || []);
+      } catch (err) {
+        status.textContent = String(err);
+      }
+      contBtn.disabled = false;
+    });
+    linkRow.append(urlInput, contBtn);
+    linkCard.append(linkTitle, linkDesc, linkRow);
+
+    // Card 2: Use your Spotify data
+    const dataCard = plEl("div", "pll-import-card");
+    const dataTitle = plEl("div", "pll-import-card-title", "Use your Spotify data");
+    const dataDesc = plEl("p", "pll-import-card-desc", "Everything, private playlists and Liked Songs included. Ask Spotify for your account data and it arrives by email, usually within a few days.");
+    const dataRow = plEl("div", "pll-import-row");
+    const reqBtn = plEl("button", "pll-btn-ghost", "Request it on Spotify");
+    reqBtn.addEventListener("click", () => {
+      invoke("open_external_url", { url: "https://www.spotify.com/account/privacy/" }).catch(() => {});
+    });
+    const fileInput = plEl("input");
+    fileInput.type = "file";
+    fileInput.accept = ".csv";
+    fileInput.hidden = true;
+    const chooseBtn = plEl("button", "pll-btn-green", "Choose file");
+    chooseBtn.addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", async () => {
+      const chosen = fileInput.files[0];
       if (!chosen) return;
       const wanted = plParseCsv(await chosen.text());
       if (!wanted.length) {
-        status.textContent = "No songs found. The file needs a “Track Name” or “Title” column.";
+        status.textContent = "No songs found. The CSV needs a “Track Name” or “Title” column.";
         return;
       }
-      file.disabled = true;
+      chooseBtn.disabled = true;
       try {
-        const pl = await invoke("create_playlist", { name: chosen.name.replace(/\.csv$/i, "").slice(0, 48), storageKind: "csv" });
-        let added = 0;
-        for (const [i, w] of wanted.entries()) {
-          if (!dlg.isConnected) break; // closing the dialog stops the import
-          status.textContent = `Matching ${i + 1} of ${wanted.length}: ${w.title}`;
-          try {
-            const [hit] = await invoke("search_ytmusic", { query: `${w.title} ${w.artist}` });
-            if (!hit) continue;
-            await invoke("add_track_to_playlist", { playlistId: pl.id, track: { ...hit, source: "youtube" } });
-            added++;
-          } catch (_) {}
-        }
-        status.textContent = `Added ${added} of ${wanted.length} songs to “${pl.name}”. Check them, as some matches may be a different version.`;
+        await importMatchedTracks(dlg, status, chosen.name.replace(/\.csv$/i, ""), wanted);
       } catch (err) {
         status.textContent = `Import failed: ${err}`;
-        file.disabled = false;
       }
-      await loadAndRenderPlaylists();
+      chooseBtn.disabled = false;
     });
-    dlg.appendChild(file);
+    const dataFoot = plEl("p", "pll-import-card-desc", "CSV files from Exportify, TuneMyMusic or Soundiiz work here.");
+    dataFoot.style.marginTop = "10px";
+    dataFoot.style.marginBottom = "0";
+    dataRow.append(reqBtn, chooseBtn, fileInput);
+    dataCard.append(dataTitle, dataDesc, dataRow, dataFoot);
+
+    dlg.append(linkCard, dataCard, status);
   }
 
-  // Header: "Library" with Import and New Playlist
+  // Header: "Library" with Import [EXPERIMENTAL] and + New Playlist
   (() => {
     const view = document.getElementById("playlists-view");
     view.querySelector(".lib-title").textContent = "Library";
-    const importBtn = plEl("button", "settings-btn-ghost", "Import");
+    const importBtn = plEl("button", "pll-header-btn");
+    importBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><path d="M8 10.5c2.5-.7 5.5-.5 8 .6M8.5 13.5c2-.5 4.5-.4 6.5.5"/></svg><span>Import</span><span class="pll-exp-badge">EXPERIMENTAL</span>`;
     importBtn.addEventListener("click", plImport);
-    const newBtn = plEl("button", "settings-btn-ghost", "+ New Playlist");
+    const newBtn = plEl("button", "pll-header-btn", "+ New Playlist");
     newBtn.addEventListener("click", plNewPlaylist);
     view.querySelector(".lib-actions").append(importBtn, newBtn);
   })();

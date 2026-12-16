@@ -2504,6 +2504,72 @@ async fn clear_listening_stats(
         .map_err(|e| e.to_string())
 }
 
+#[derive(Debug, Clone, Default, Serialize)]
+struct SpotifyImportTrack {
+    title: String,
+    artist: String,
+}
+
+#[derive(Debug, Clone, Default, Serialize)]
+struct SpotifyImportPreview {
+    name: String,
+    tracks: Vec<SpotifyImportTrack>,
+}
+
+#[tauri::command]
+async fn fetch_spotify_playlist_tracks(url: String) -> Result<SpotifyImportPreview, String> {
+    let trimmed = url.trim().to_string();
+    let (kind, id) = if let Some(pos) = trimmed.find("playlist/") {
+        let rest = &trimmed[pos + 9..];
+        ("playlist", rest.split(['?', '/', '&']).next().unwrap_or("").to_string())
+    } else if let Some(pos) = trimmed.find("album/") {
+        let rest = &trimmed[pos + 6..];
+        ("album", rest.split(['?', '/', '&']).next().unwrap_or("").to_string())
+    } else {
+        return Err("Paste a valid Spotify playlist or album link.".to_string());
+    };
+    if id.is_empty() {
+        return Err("Invalid Spotify link.".to_string());
+    }
+    tauri::async_runtime::spawn_blocking(move || {
+        let embed_url = format!("https://open.spotify.com/embed/{kind}/{id}");
+        let resp = ureq::get(&embed_url)
+            .timeout(std::time::Duration::from_secs(10))
+            .set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
+            .call()
+            .map_err(|e| format!("Failed to reach Spotify: {e}"))?;
+        let html = resp.into_string().map_err(|e| e.to_string())?;
+        let marker = r#"id="__NEXT_DATA__""#;
+        let start_tag = html.find(marker).ok_or("Could not read Spotify playlist data (is it public?)")?;
+        let json_start = html[start_tag..].find('>').ok_or("Malformed Spotify page")? + start_tag + 1;
+        let json_end = html[json_start..].find("</script>").ok_or("Malformed Spotify page")? + json_start;
+        let root: serde_json::Value =
+            serde_json::from_str(&html[json_start..json_end]).map_err(|e| e.to_string())?;
+        let entity = &root["props"]["pageProps"]["state"]["data"]["entity"];
+        let name = entity["name"]
+            .as_str()
+            .or_else(|| entity["title"].as_str())
+            .unwrap_or("Spotify Import")
+            .to_string();
+        let mut tracks = Vec::new();
+        if let Some(list) = entity["trackList"].as_array() {
+            for item in list {
+                let title = item["title"].as_str().unwrap_or("").trim().to_string();
+                let artist = item["subtitle"].as_str().unwrap_or("").trim().to_string();
+                if !title.is_empty() {
+                    tracks.push(SpotifyImportTrack { title, artist });
+                }
+            }
+        }
+        if tracks.is_empty() {
+            return Err("No tracks found in that Spotify link.".to_string());
+        }
+        Ok(SpotifyImportPreview { name, tracks })
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 fn main() {
     tauri::Builder::default()
         .setup(|app| {
@@ -2813,6 +2879,7 @@ fn main() {
             enrich_saved_track_meta,
             get_listening_stats,
             clear_listening_stats,
+            fetch_spotify_playlist_tracks,
         ])
         .on_window_event(|window, event| {
             if window.label() == "main" {
