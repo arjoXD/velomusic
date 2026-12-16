@@ -2004,6 +2004,65 @@ async fn get_lyrics(
     res
 }
 
+#[tauri::command]
+async fn transform_lyrics_lines(lines: Vec<String>, mode: String) -> Vec<String> {
+    if lines.is_empty() || (mode != "romanize" && mode != "translate") {
+        return Vec::new();
+    }
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut out = vec![String::new(); lines.len()];
+        let dt = if mode == "romanize" { "rm" } else { "t" };
+        for (chunk_idx, chunk) in lines.chunks(25).enumerate() {
+            let base = chunk_idx * 25;
+            let joined = chunk
+                .iter()
+                .map(|s| s.replace('\n', " "))
+                .collect::<Vec<_>>()
+                .join("\n");
+            if joined.trim().is_empty() {
+                continue;
+            }
+            let Ok(resp) = ureq::get("https://translate.googleapis.com/translate_a/single")
+                .timeout(std::time::Duration::from_secs(6))
+                .set("User-Agent", "Mozilla/5.0")
+                .query("client", "gtx")
+                .query("sl", "auto")
+                .query("tl", "en")
+                .query("dt", dt)
+                .query("q", &joined)
+                .call()
+            else {
+                continue;
+            };
+            let Ok(root) = serde_json::from_reader::<_, serde_json::Value>(resp.into_reader()) else {
+                continue;
+            };
+            let Some(segs) = root.get(0).and_then(|v| v.as_array()) else {
+                continue;
+            };
+            let mut combined = String::new();
+            for seg in segs {
+                if let Some(arr) = seg.as_array() {
+                    let piece = if mode == "romanize" {
+                        arr.get(3).and_then(|v| v.as_str()).unwrap_or("")
+                    } else {
+                        arr.get(0).and_then(|v| v.as_str()).unwrap_or("")
+                    };
+                    combined.push_str(piece);
+                }
+            }
+            for (i, line) in combined.split('\n').enumerate() {
+                if base + i < out.len() {
+                    out[base + i] = line.trim().to_string();
+                }
+            }
+        }
+        out
+    })
+    .await
+    .unwrap_or_default()
+}
+
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 struct AnimatedArtwork {
     hls_url: Option<String>,
@@ -2233,6 +2292,28 @@ fn win_close(window: tauri::Window, app: tauri::AppHandle) {
 #[tauri::command]
 fn set_fullscreen(window: tauri::Window, fullscreen: bool) -> Result<(), String> {
     window.set_fullscreen(fullscreen).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn set_mini_player(
+    window: tauri::Window,
+    enabled: bool,
+    width: Option<f64>,
+    height: Option<f64>,
+) -> Result<(), String> {
+    if enabled {
+        let _ = window.unmaximize();
+        let _ = window.set_min_size(Some(tauri::LogicalSize::new(340.0, 104.0)));
+        let _ = window.set_size(tauri::LogicalSize::new(380.0, 114.0));
+        let _ = window.set_always_on_top(true);
+    } else {
+        let _ = window.set_always_on_top(false);
+        let _ = window.set_min_size(Some(tauri::LogicalSize::new(680.0, 460.0)));
+        let w = width.unwrap_or(1140.0).max(680.0);
+        let h = height.unwrap_or(740.0).max(460.0);
+        let _ = window.set_size(tauri::LogicalSize::new(w, h));
+    }
+    Ok(())
 }
 
 #[tauri::command]
@@ -2672,9 +2753,11 @@ fn main() {
             get_queue,
             play_queue_index,
             get_lyrics,
+            transform_lyrics_lines,
             get_animated_artwork,
             win_close,
             set_fullscreen,
+            set_mini_player,
             get_profile,
             save_profile,
             open_google_signin,

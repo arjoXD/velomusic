@@ -64,6 +64,7 @@
     npQueuePanel?.classList.toggle("hidden", isLyrics);
     npSyncPill?.classList.toggle("hidden", !isLyrics);
     npProviderBadge?.classList.toggle("hidden", !isLyrics || !currentLyrics?.provider);
+    document.getElementById("btn-np-translate")?.classList.toggle("hidden", !isLyrics);
     if (!isLyrics) {
       invoke("get_queue").then(renderNowPlayingQueue).catch(() => {});
     }
@@ -488,6 +489,7 @@
             coverImg.classList.remove("hidden");
             coverPlaceholder?.classList.add("hidden");
           }
+          window.__veloUpdateAmbientAccent?.(art.static_url);
         }
         if (!npCoverVideo) return;
         if (art.hls_url && typeof Hls !== "undefined" && Hls.isSupported()) {
