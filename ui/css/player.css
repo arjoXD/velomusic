@@ -466,7 +466,7 @@
 }
 
 .now-playing-view.fullscreen .np-stage {
-  grid-template-columns: 1fr minmax(340px, 440px);
+  grid-template-columns: minmax(340px, 440px) 1fr;
   gap: 72px;
   max-width: 1320px;
 }
@@ -479,7 +479,6 @@
 }
 
 .np-left-col {
-  order: 2;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -612,7 +611,6 @@
 }
 
 .np-right-col {
-  order: 1;
   height: 100%;
   min-height: 0;
   padding-right: 12px;
