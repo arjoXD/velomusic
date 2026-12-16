@@ -9,6 +9,7 @@
   let stageSeeking = false;
   let stageVideoKey = "";
   let stageHls = null;
+  let lastStageLyricIdx = -999;
   let stageLayout = localStorage.getItem("velomusic.stageLayout");
   if (!STAGE_LAYOUTS.includes(stageLayout)) stageLayout = "split";
 
@@ -22,9 +23,23 @@
       <span class="stage-clock"></span>
       <div class="stage-top-actions">
         <div class="stage-layout-pills">
-          <button type="button" data-layout="split">Split</button>
-          <button type="button" data-layout="lyrics">Lyrics</button>
-          <button type="button" data-layout="cover">Cover</button>
+          <button type="button" data-layout="split" title="Cover & Lyrics" aria-label="Cover and Lyrics">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="5" width="8" height="14" rx="2"/>
+              <path d="M15 8h6M15 12h6M15 16h4"/>
+            </svg>
+          </button>
+          <button type="button" data-layout="lyrics" title="Lyrics Only" aria-label="Lyrics Only">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+              <path d="M5 7h14M5 12h14M5 17h9"/>
+            </svg>
+          </button>
+          <button type="button" data-layout="cover" title="Cover Only" aria-label="Cover Only">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+              <rect x="4" y="4" width="16" height="16" rx="3"/>
+              <circle cx="12" cy="12" r="3.5"/>
+            </svg>
+          </button>
         </div>
         <button type="button" class="stage-exit-btn" data-act="exit" title="Exit Fullscreen (Esc)" aria-label="Exit Fullscreen">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
@@ -253,6 +268,16 @@
     const lines = (mine && currentLyrics?.synced) || [];
     let i = -1;
     while (i + 1 < lines.length && lines[i + 1].time_secs <= pos + lyricsOffsetSecs) i++;
+
+    const lyricContainer = stageEl(".stage-lyrics");
+    if (lines.length && i !== lastStageLyricIdx) {
+      lastStageLyricIdx = i;
+      lyricContainer?.classList.remove("stage-lyrics-shift");
+      void lyricContainer?.offsetWidth;
+      lyricContainer?.classList.add("stage-lyrics-shift");
+    } else if (!lines.length) {
+      lastStageLyricIdx = -999;
+    }
 
     const offsets = [-2, -1, 0, 1, 2];
     offsets.forEach((off, slot) => {

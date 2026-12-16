@@ -162,27 +162,30 @@
     if (!ctx) return;
     ctx.clearRect(0, 0, w, h);
 
-    const midY = h / 2 + 2;
+    const midY = h / 2;
+    const padX = 8;
+    const trackW = Math.max(8, w - padX * 2);
     const clamped = Math.max(0, Math.min(1, pct));
-    const fillX = Math.max(0, Math.min(w - 5, clamped * (w - 10) + 5));
+    const fillX = padX + clamped * trackW;
     const accent =
       getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() ||
       "#1db954";
 
     // Unfilled track line
     ctx.strokeStyle = "rgba(255, 255, 255, 0.22)";
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = 1.6;
+    ctx.lineCap = "round";
     ctx.beginPath();
     ctx.moveTo(fillX, midY);
-    ctx.lineTo(w - 2, midY);
+    ctx.lineTo(w - padX, midY);
     ctx.stroke();
 
-    if (fillX > 6) {
+    if (fillX > padX + 2) {
       if (isPlaying) {
         const strands = [
-          { amp: 4.5, freq: 0.042, speed: 1.0, alpha: 0.42, color: accent, lw: 1.3 },
-          { amp: 3.6, freq: 0.056, speed: -1.35, alpha: 0.55, color: "#dce6ff", lw: 1.15 },
-          { amp: 2.8, freq: 0.032, speed: 0.75, alpha: 0.35, color: "#ffffff", lw: 1.0 },
+          { amp: 4.4, freq: 0.042, speed: 1.0, alpha: 0.42, color: accent, lw: 1.3 },
+          { amp: 3.5, freq: 0.056, speed: -1.35, alpha: 0.55, color: "#dce6ff", lw: 1.15 },
+          { amp: 2.7, freq: 0.032, speed: 0.75, alpha: 0.35, color: "#ffffff", lw: 1.0 },
         ];
         for (const st of strands) {
           ctx.save();
@@ -190,10 +193,11 @@
           ctx.strokeStyle = st.color;
           ctx.lineWidth = st.lw;
           ctx.beginPath();
-          const steps = Math.max(12, Math.floor((fillX - 4) / 3));
+          const span = fillX - padX;
+          const steps = Math.max(12, Math.floor(span / 3));
           for (let i = 0; i <= steps; i++) {
             const u = i / steps;
-            const x = 4 + u * (fillX - 4);
+            const x = padX + u * span;
             const env = Math.sin(u * Math.PI);
             const wave = Math.sin(x * st.freq + phase * st.speed);
             const y = midY - Math.abs(wave) * st.amp * env - wave * 1.4 * env;
@@ -207,13 +211,13 @@
 
       // Base filled glowing bar
       ctx.save();
-      ctx.shadowColor = "rgba(215, 228, 255, 0.65)";
-      ctx.shadowBlur = 6;
+      ctx.shadowColor = "rgba(215, 228, 255, 0.55)";
+      ctx.shadowBlur = 4;
       ctx.strokeStyle = "#e6eeff";
-      ctx.lineWidth = 2.6;
+      ctx.lineWidth = 2.5;
       ctx.lineCap = "round";
       ctx.beginPath();
-      ctx.moveTo(4, midY);
+      ctx.moveTo(padX, midY);
       ctx.lineTo(fillX, midY);
       ctx.stroke();
       ctx.restore();
@@ -221,11 +225,11 @@
 
     // Glowing thumb dot
     ctx.save();
-    ctx.shadowColor = "rgba(220, 232, 255, 0.85)";
-    ctx.shadowBlur = 8;
+    ctx.shadowColor = "rgba(220, 232, 255, 0.7)";
+    ctx.shadowBlur = 5;
     ctx.fillStyle = "#eef4ff";
     ctx.beginPath();
-    ctx.arc(fillX, midY, 4.5, 0, Math.PI * 2);
+    ctx.arc(fillX, midY, 4.2, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }

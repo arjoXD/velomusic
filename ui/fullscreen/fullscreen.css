@@ -81,12 +81,11 @@
 #stage button:focus-visible { outline: 2px solid var(--accent, #1db954); outline-offset: 2px; }
 
 .stage-layout-pills button {
+  width: 34px;
   height: 28px;
-  padding: 0 13px;
-  font-size: 12px;
-  font-weight: 600;
+  padding: 0;
   background: transparent;
-  color: rgba(255, 255, 255, 0.65);
+  color: rgba(255, 255, 255, 0.62);
 }
 .stage-layout-pills button[aria-pressed="true"] {
   background: rgba(255, 255, 255, 0.18);
@@ -204,6 +203,17 @@
   color: #ffffff;
   transform: scale(1);
   text-shadow: 0 0 28px rgba(255, 255, 255, 0.28);
+}
+
+.stage-lyrics.stage-lyrics-shift p {
+  animation: stageLyricRise 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes stageLyricRise {
+  from {
+    opacity: 0.25;
+    transform: translateY(14px) scale(0.97);
+  }
 }
 
 .stage-lyrics p.clickable {
