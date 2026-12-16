@@ -4,10 +4,15 @@
   const btnMiniPlayer = document.getElementById("btn-mini-player");
   let isMiniPlayer = false;
   let savedWinLogicalSize = null;
+  let savedWinOuterPos = null;
   let savedWinMaximized = false;
   let miniTimer = null;
+  let miniWaveRaf = null;
+  let lastMiniWaveMs = 0;
   let miniSeeking = false;
   let miniArtSrc = null;
+  let miniVideoTrackKey = "";
+  let miniHls = null;
 
   const miniIcon = (d, size = 18) =>
     `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -21,7 +26,11 @@
   mini.setAttribute("aria-label", "Mini player");
   mini.innerHTML = `
     <canvas class="mini-bg" aria-hidden="true"></canvas>
-    <div class="mini-art"><img alt="" hidden />${miniLine("M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm12-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0z")}</div>
+    <div class="mini-art">
+      <img alt="" hidden />
+      <video class="mini-art-video" autoplay loop muted playsinline hidden></video>
+      ${miniLine("M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm12-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0z")}
+    </div>
     <div class="mini-main">
       <div class="mini-head">
         <div class="mini-meta">
@@ -39,25 +48,156 @@
         <button type="button" data-act="next" title="Next" aria-label="Next">${miniIcon("M6 18l8.500-6L6 6zM16 6v12h2V6z")}</button>
         <span class="mini-time"></span>
       </div>
-      <input class="mini-seek" type="range" min="0" max="100" step="0.1" value="0" aria-label="Seek" />
+      <div class="seek-wave-wrap mini-seek-wrap">
+        <canvas class="seek-wave-canvas mini-seek-wave" aria-hidden="true"></canvas>
+        <input class="mini-seek" type="range" min="0" max="100" step="0.1" value="0" aria-label="Seek" />
+      </div>
     </div>`;
   document.body.appendChild(mini);
 
   const miniEl = (sel) => mini.querySelector(sel);
   const miniImg = miniEl(".mini-art img");
+  const miniVideo = miniEl(".mini-art-video");
   const miniSeek = miniEl(".mini-seek");
+  const miniWaveCanvas = miniEl(".mini-seek-wave");
   const miniPlay = miniEl('[data-act="play"]');
   const miniLike = miniEl('[data-act="like"]');
+  const miniLyricEl = miniEl(".mini-lyric");
 
   function miniSetText(sel, text) {
     const el = miniEl(sel);
     if (el.textContent !== text) el.textContent = text;
   }
 
+  function stopMiniCoverVideo() {
+    if (miniHls) {
+      try { miniHls.destroy(); } catch (_) {}
+      miniHls = null;
+    }
+    if (miniVideo) {
+      miniVideo.classList.remove("ready");
+      miniVideo.hidden = true;
+      miniVideo.pause();
+      miniVideo.removeAttribute("src");
+      miniVideo.load();
+    }
+  }
+
+  function syncMiniCoverVideo(item) {
+    if (!item || !isMiniPlayer || localStorage.getItem("velomusic.animCovers") === "0") {
+      if (miniVideoTrackKey) {
+        miniVideoTrackKey = "";
+        stopMiniCoverVideo();
+      }
+      return;
+    }
+    const key = `${item.title}__${item.artist}`;
+    if (key === miniVideoTrackKey) {
+      if (!miniVideo.hidden) {
+        if (state.status === "Playing") miniVideo.play().catch(() => {});
+        else if (state.status === "Paused" || state.status === "Stopped") miniVideo.pause();
+      }
+      return;
+    }
+    miniVideoTrackKey = key;
+    stopMiniCoverVideo();
+
+    const applyArt = (art) => {
+      if (!isMiniPlayer || miniVideoTrackKey !== key || !art) return;
+      const playMp4 = (mp4Url) => {
+        if (!mp4Url) return;
+        miniVideo.oncanplay = () => {
+          if (!isMiniPlayer || miniVideoTrackKey !== key) return;
+          miniVideo.hidden = false;
+          requestAnimationFrame(() => miniVideo.classList.add("ready"));
+          if (state.status === "Playing") miniVideo.play().catch(() => {});
+          else miniVideo.pause();
+        };
+        miniVideo.src = mp4Url;
+        miniVideo.load();
+      };
+      if (art.hls_url && typeof Hls !== "undefined" && Hls.isSupported()) {
+        const hls = new Hls({ enableWorker: true });
+        miniHls = hls;
+        let loaded = false;
+        hls.loadSource(art.hls_url);
+        hls.attachMedia(miniVideo);
+        hls.on(Hls.Events.MANIFEST_PARSED, () => {
+          if (!isMiniPlayer || miniVideoTrackKey !== key) return;
+          loaded = true;
+          miniVideo.hidden = false;
+          requestAnimationFrame(() => miniVideo.classList.add("ready"));
+          if (state.status === "Playing") miniVideo.play().catch(() => {});
+          else miniVideo.pause();
+        });
+        hls.on(Hls.Events.ERROR, (_, data) => {
+          if (data?.fatal && !loaded) {
+            try { hls.destroy(); } catch (_) {}
+            if (miniHls === hls) miniHls = null;
+            playMp4(art.video_url);
+          }
+        });
+      } else if (art.video_url) {
+        playMp4(art.video_url);
+      }
+    };
+
+    try {
+      const artMap = JSON.parse(localStorage.getItem("velomusic.artworkCache") || "{}");
+      if (artMap && artMap[key]) {
+        applyArt(artMap[key]);
+        return;
+      }
+    } catch (_) {}
+
+    invoke("get_animated_artwork", {
+      title: item.title,
+      artist: item.artist || "",
+      album: item.album || null,
+    })
+      .then(applyArt)
+      .catch(() => {});
+  }
+
   function miniPosition() {
     const live = state.status === "Playing" && !state.buffering;
     const pos = state.positionSecs + (live ? (performance.now() - lastPosTimeMs) / 1000 : 0);
     return Math.min(pos, state.durationSecs || pos);
+  }
+
+  function renderMiniWave(nowMs = performance.now()) {
+    if (!isMiniPlayer || !miniWaveCanvas || typeof window.__veloDrawSeekWave !== "function") return;
+    const dur = Math.max(0, state.durationSecs);
+    const pos = miniSeeking ? Number(miniSeek.value) : miniPosition();
+    const pct = dur > 0 ? pos / dur : 0;
+    const isPlaying = state.status === "Playing" && !state.buffering;
+    window.__veloDrawSeekWave(miniWaveCanvas, pct, nowMs * 0.0032, isPlaying);
+  }
+
+  function syncMiniWaveLoop() {
+    const shouldAnimate = isMiniPlayer && state.status === "Playing" && !state.buffering;
+    if (!shouldAnimate) {
+      if (miniWaveRaf !== null) {
+        cancelAnimationFrame(miniWaveRaf);
+        miniWaveRaf = null;
+      }
+      renderMiniWave();
+      return;
+    }
+    if (miniWaveRaf !== null) return;
+    const tick = (now) => {
+      if (!isMiniPlayer || state.status !== "Playing" || state.buffering) {
+        miniWaveRaf = null;
+        renderMiniWave(now);
+        return;
+      }
+      if (now - lastMiniWaveMs >= 33) {
+        lastMiniWaveMs = now;
+        renderMiniWave(now);
+      }
+      miniWaveRaf = requestAnimationFrame(tick);
+    };
+    miniWaveRaf = requestAnimationFrame(tick);
   }
 
   function renderMini() {
@@ -76,6 +216,7 @@
         window.__veloRenderBlurredBg(miniEl(".mini-bg"), src, { blurPx: 40, brightness: 0.4 });
       }
     }
+    syncMiniCoverVideo(item);
 
     const playing = state.status === "Playing";
     miniPlay.querySelector("path").setAttribute("d", playing ? MINI_PAUSE : MINI_PLAY);
@@ -90,10 +231,10 @@
     miniSeek.disabled = !dur;
     miniSeek.max = String(dur || 100);
     if (!miniSeeking) miniSeek.value = String(dur ? pos : 0);
-    updateSliderFill(miniSeek, dur ? (pos / dur) * 100 : 0);
     miniSetText(".mini-time", dur ? `${formatSecs(pos)} / ${formatSecs(dur)}` : "");
+    syncMiniWaveLoop();
 
-    // Current synced lyric line, only if the lyrics belong to this track
+    // Current synced lyric line with smooth change animation
     let line = "";
     if (item && lyricsTrackKey === `${item.title}__${item.artist}`) {
       const t = pos + lyricsOffsetSecs;
@@ -102,7 +243,14 @@
         line = l.text;
       }
     }
-    miniSetText(".mini-lyric", line);
+    if (miniLyricEl.textContent !== line) {
+      miniLyricEl.textContent = line;
+      miniLyricEl.classList.remove("mini-lyric-anim");
+      if (line) {
+        void miniLyricEl.offsetWidth;
+        miniLyricEl.classList.add("mini-lyric-anim");
+      }
+    }
   }
 
   mini.addEventListener("click", (e) => {
@@ -142,6 +290,7 @@
   miniSeek.addEventListener("input", () => {
     miniSeeking = true;
     renderMini();
+    renderMiniWave();
   });
   miniSeek.addEventListener("change", () => {
     const secs = Number(miniSeek.value) || 0;
@@ -149,6 +298,7 @@
     state.positionSecs = secs;
     lastPosTimeMs = performance.now();
     invoke("seek_to", { secs }).catch(() => {});
+    renderMiniWave();
   });
 
   document.addEventListener("keydown", (e) => {
@@ -164,6 +314,8 @@
           const phys = await appWindow.innerSize();
           const sf = await appWindow.scaleFactor();
           savedWinLogicalSize = { width: phys.width / sf, height: phys.height / sf };
+          const pos = await appWindow.outerPosition();
+          savedWinOuterPos = { x: pos.x, y: pos.y };
         }
       } catch (_) {}
       await closeNowPlaying(); // stops its video and lyric animation loops
@@ -174,11 +326,19 @@
       invoke("set_mini_player", { enabled: true }).catch(() => {});
     } else {
       clearInterval(miniTimer);
+      if (miniWaveRaf !== null) {
+        cancelAnimationFrame(miniWaveRaf);
+        miniWaveRaf = null;
+      }
+      miniVideoTrackKey = "";
+      stopMiniCoverVideo();
       document.body.classList.remove("mini-player");
       await invoke("set_mini_player", {
         enabled: false,
         width: savedWinLogicalSize?.width || 1140,
         height: savedWinLogicalSize?.height || 740,
+        posX: savedWinOuterPos?.x ?? null,
+        posY: savedWinOuterPos?.y ?? null,
       }).catch(() => {});
       if (savedWinMaximized) {
         appWindow.maximize().catch(() => {});

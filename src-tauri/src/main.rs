@@ -2241,11 +2241,23 @@ fn set_mini_player(
     enabled: bool,
     width: Option<f64>,
     height: Option<f64>,
+    pos_x: Option<i32>,
+    pos_y: Option<i32>,
 ) -> Result<(), String> {
     if enabled {
         let _ = window.unmaximize();
         let _ = window.set_min_size(Some(tauri::LogicalSize::new(340.0, 148.0)));
         let _ = window.set_size(tauri::LogicalSize::new(380.0, 148.0));
+        if let Ok(Some(mon)) = window.current_monitor() {
+            let sf = mon.scale_factor();
+            let area = mon.work_area();
+            let mini_w = (380.0 * sf).round() as i32;
+            let mini_h = (148.0 * sf).round() as i32;
+            let margin = (16.0 * sf).round() as i32;
+            let x = area.position.x + area.size.width as i32 - mini_w - margin;
+            let y = area.position.y + area.size.height as i32 - mini_h - margin;
+            let _ = window.set_position(tauri::PhysicalPosition::new(x, y));
+        }
         let _ = window.set_always_on_top(true);
     } else {
         let _ = window.set_always_on_top(false);
@@ -2253,6 +2265,9 @@ fn set_mini_player(
         let w = width.unwrap_or(1140.0).max(680.0);
         let h = height.unwrap_or(740.0).max(460.0);
         let _ = window.set_size(tauri::LogicalSize::new(w, h));
+        if let (Some(x), Some(y)) = (pos_x, pos_y) {
+            let _ = window.set_position(tauri::PhysicalPosition::new(x, y));
+        }
     }
     Ok(())
 }

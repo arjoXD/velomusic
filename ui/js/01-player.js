@@ -229,6 +229,7 @@
     ctx.fill();
     ctx.restore();
   }
+  window.__veloDrawSeekWave = drawSeekWaveOn;
 
   function renderSeekWaves(nowMs = performance.now()) {
     const dur = Math.max(0, state.durationSecs);
