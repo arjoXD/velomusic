@@ -2011,6 +2011,14 @@ async fn get_animated_artwork(
 }
 
 #[tauri::command]
+fn win_close(window: tauri::Window, app: tauri::AppHandle) {
+    let _ = window.hide();
+    std::thread::spawn(move || {
+        app.exit(0);
+    });
+}
+
+#[tauri::command]
 fn set_fullscreen(window: tauri::Window, fullscreen: bool) -> Result<(), String> {
     window.set_fullscreen(fullscreen).map_err(|e| e.to_string())
 }
@@ -2480,6 +2488,7 @@ fn main() {
             play_queue_index,
             get_lyrics,
             get_animated_artwork,
+            win_close,
             set_fullscreen,
             get_profile,
             save_profile,

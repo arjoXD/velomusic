@@ -28,12 +28,25 @@
     } catch (_) {}
   }
 
+  const titlebarEl = document.querySelector(".titlebar");
+  titlebarEl?.addEventListener("mousedown", (e) => {
+    if (e.button !== 0) return;
+    if (e.target.closest("button, input, a")) return;
+    if (e.detail === 2) {
+      appWindow.toggleMaximize().then(syncMaximizedIcon).catch(() => {});
+    } else {
+      appWindow.startDragging().catch(() => {});
+    }
+  });
+
   btnMin?.addEventListener("click", () => appWindow.minimize());
   btnMax?.addEventListener("click", async () => {
     await appWindow.toggleMaximize();
     syncMaximizedIcon();
   });
-  btnClose?.addEventListener("click", () => appWindow.close());
+  btnClose?.addEventListener("click", () => {
+    invoke("win_close").catch(() => appWindow.close());
+  });
   let resizeSyncTimer = null;
   window.addEventListener("resize", () => {
     clearTimeout(resizeSyncTimer);
