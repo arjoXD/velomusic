@@ -863,10 +863,10 @@
 }
 
 .np-empty-state {
-  padding: 40px 12px;
+  padding: 28vh 48px 40px 12px;
   font-size: 15px;
   color: rgba(255, 255, 255, 0.55);
-  text-align: right;
+  text-align: center;
 }
 
 /* --- Now Playing Queue List --- */

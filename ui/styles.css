@@ -1,5 +1,6 @@
 ﻿@import "./css/base.css";
 @import "./welcome/welcome.css";
+@import "./miniplayer/miniplayer.css";
 @import "./css/home.css";
 @import "./css/player.css";
 @import "./css/views.css";
