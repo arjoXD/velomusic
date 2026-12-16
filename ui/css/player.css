@@ -458,10 +458,9 @@
   min-height: 0;
   display: grid;
   grid-template-columns: 1fr minmax(340px, 460px);
-  gap: 56px;
+  gap: 64px;
   align-items: center;
   width: 100%;
-  max-width: 1120px;
   margin: 0 auto;
 }
 
