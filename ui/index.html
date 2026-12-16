@@ -115,6 +115,12 @@
             </svg>
             <span>Playlists</span>
           </button>
+          <button class="sidebar-item" data-view="stats" title="Listening Stats" type="button">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+              <path d="M5 19V11M12 19V5M19 19v-7" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" />
+            </svg>
+            <span>Stats</span>
+          </button>
         </nav>
 
         <div id="sidebar-pinned-playlists" class="sidebar-pinned-playlists"></div>
@@ -238,6 +244,9 @@
         </div>
         <div id="playlists-content" class="lib-content"></div>
       </section>
+
+      <!-- Listening Stats View -->
+      <section id="stats-view" class="stats-view hidden"></section>
 
       <!-- Limusic-Style Settings Modal -->
       <div id="settings-modal" class="settings-modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Settings">
@@ -1446,5 +1455,6 @@
     <script src="js/07-lyrics-engine.js"></script>
     <script src="js/08-settings.js"></script>
     <script src="js/09-playlists.js"></script>
+    <script src="js/10-stats.js"></script>
   </body>
 </html>

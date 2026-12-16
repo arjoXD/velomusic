@@ -32,6 +32,7 @@
   let activeView = "home";
   const settingsModal = document.getElementById("settings-modal");
   const playlistsView = document.getElementById("playlists-view");
+  const statsView = document.getElementById("stats-view");
   const navHistory = ["home"];
   let navIndex = 0;
 
@@ -106,11 +107,13 @@
       searchView?.classList.add("hidden");
       artistView?.classList.add("hidden");
       playlistsView?.classList.add("hidden");
+      statsView?.classList.add("hidden");
       showHomeGreeting(userName, userAvatarUrl);
     } else if (view === "search") {
       homeGreetingView.classList.add("hidden");
       artistView?.classList.add("hidden");
       playlistsView?.classList.add("hidden");
+      statsView?.classList.add("hidden");
       searchView?.classList.remove("hidden");
       triggerViewEnter(searchView);
       if (!searchPageInput?.value.trim()) {
@@ -123,19 +126,30 @@
       homeGreetingView.classList.add("hidden");
       searchView?.classList.add("hidden");
       artistView?.classList.add("hidden");
+      statsView?.classList.add("hidden");
       playlistsView?.classList.remove("hidden");
       triggerViewEnter(playlistsView);
       if (typeof loadAndRenderPlaylists === "function") loadAndRenderPlaylists();
+    } else if (view === "stats") {
+      homeGreetingView.classList.add("hidden");
+      searchView?.classList.add("hidden");
+      artistView?.classList.add("hidden");
+      playlistsView?.classList.add("hidden");
+      statsView?.classList.remove("hidden");
+      triggerViewEnter(statsView);
+      if (typeof loadAndRenderStats === "function") loadAndRenderStats();
     } else if (view === "album") {
       homeGreetingView.classList.add("hidden");
       searchView?.classList.add("hidden");
       artistView?.classList.add("hidden");
+      statsView?.classList.add("hidden");
       playlistsView?.classList.remove("hidden");
       triggerViewEnter(playlistsView);
     } else if (isArtist) {
       homeGreetingView.classList.add("hidden");
       searchView?.classList.add("hidden");
       playlistsView?.classList.add("hidden");
+      statsView?.classList.add("hidden");
       artistView?.classList.remove("hidden");
       triggerViewEnter(artistView);
       if (!pushHistory) {
@@ -147,6 +161,7 @@
       searchView?.classList.add("hidden");
       artistView?.classList.add("hidden");
       playlistsView?.classList.add("hidden");
+      statsView?.classList.add("hidden");
     }
     updateNavButtons();
   }

@@ -2,6 +2,7 @@
 
 mod discord_rpc;
 mod scrobbler;
+mod stats;
 mod storage;
 
 use storage::*;
@@ -2212,6 +2213,9 @@ fn shutdown_app(app: &tauri::AppHandle) {
     if let Some(eng) = app.try_state::<MusicEngine>() {
         save_last_session_snapshot(eng.inner());
     }
+    if let Some(st) = app.try_state::<std::sync::Arc<stats::GlobalStats>>() {
+        st.flush_and_save();
+    }
     discord_rpc::clear_presence();
     for (_, win) in app.webview_windows() {
         let _ = win.close();
@@ -2478,6 +2482,28 @@ async fn set_shuffle(engine: State<'_, MusicEngine>, enabled: bool) -> Result<()
         .map_err(|e| e.to_string())?
 }
 
+#[tauri::command]
+async fn get_listening_stats(
+    stats: State<'_, std::sync::Arc<stats::GlobalStats>>,
+    range: String,
+    tz_offset_secs: i64,
+) -> Result<stats::ListeningStatsResponse, String> {
+    let st = stats.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || st.query(&range, tz_offset_secs))
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn clear_listening_stats(
+    stats: State<'_, std::sync::Arc<stats::GlobalStats>>,
+) -> Result<(), String> {
+    let st = stats.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || st.clear())
+        .await
+        .map_err(|e| e.to_string())
+}
+
 fn main() {
     tauri::Builder::default()
         .setup(|app| {
@@ -2494,6 +2520,9 @@ fn main() {
             let rx = engine.subscribe();
             let handle = app.handle().clone();
             let engine_for_events = engine.clone();
+            let stats_state = std::sync::Arc::new(stats::GlobalStats::new(default_data_dir()));
+            let stats_for_events = stats_state.clone();
+            app.manage(stats_state);
 
             #[cfg(target_os = "windows")]
             let main_hwnd = app
@@ -2544,6 +2573,35 @@ fn main() {
                     }
 
                     while let Ok(ev) = rx.recv() {
+                        match &ev {
+                            EngineEvent::TrackChanged(maybe_item) => {
+                                let meta = maybe_item.as_ref().map(|item| stats::ActiveTrackMeta {
+                                    id: item
+                                        .source
+                                        .url()
+                                        .and_then(extract_youtube_video_id)
+                                        .unwrap_or_default(),
+                                    title: item.title.clone(),
+                                    artist: item.artist.clone(),
+                                    album: item.album.clone(),
+                                    cover_url: item.thumbnail_url.clone(),
+                                    webpage_url: item.source.url().unwrap_or("").to_string(),
+                                    duration_secs: (item.duration_ms as f64) / 1000.0,
+                                });
+                                stats_for_events.on_track_changed(meta);
+                            }
+                            EngineEvent::StatusChanged(status) => {
+                                stats_for_events
+                                    .on_status_changed(matches!(status, PlaybackStatus::Playing));
+                            }
+                            EngineEvent::PositionChanged {
+                                position_secs,
+                                duration_secs,
+                            } => {
+                                stats_for_events.on_position(*position_secs, *duration_secs);
+                            }
+                            _ => {}
+                        }
                         if let Some(ref mut controls) = smtc {
                             match &ev {
                                 EngineEvent::TrackChanged(Some(item)) => {
@@ -2753,6 +2811,8 @@ fn main() {
             sync_ytmusic_playlists,
             sync_ytmusic_liked,
             enrich_saved_track_meta,
+            get_listening_stats,
+            clear_listening_stats,
         ])
         .on_window_event(|window, event| {
             if window.label() == "main" {
