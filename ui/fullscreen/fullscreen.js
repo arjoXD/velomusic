@@ -332,6 +332,9 @@
     invoke("set_fullscreen", { fullscreen: open }).catch(() => {});
   }
 
+  window.__veloToggleStageFullscreen = (open) =>
+    setStage(typeof open === "boolean" ? open : !stageOpen);
+
   stageSeek.addEventListener("input", () => {
     stageSeeking = true;
     renderStage();
@@ -360,9 +363,9 @@
     (e) => {
       if (e.ctrlKey || e.altKey || e.metaKey || e.target.closest?.("input, textarea")) return;
       const key = e.key.toLowerCase();
-      if (!stageOpen && key !== "v") return;
-      if (key === "v") setStage(!stageOpen);
-      else if (key === "escape" || key === "f11") setStage(false);
+      if (!stageOpen && key !== "v" && key !== "f11") return;
+      if (key === "v" || key === "f11") setStage(!stageOpen);
+      else if (key === "escape") setStage(false);
       else if (key === "l") setStageLayout(STAGE_LAYOUTS[(STAGE_LAYOUTS.indexOf(stageLayout) + 1) % 3]);
       else if (!["f", "q", "y", "1", "2"].includes(key)) return;
       e.preventDefault();

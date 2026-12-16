@@ -189,7 +189,13 @@
   });
 
   btnNpClose?.addEventListener("click", () => closeNowPlaying());
-  btnNpFullscreen?.addEventListener("click", () => setNowPlayingFullscreen(!npFullscreen));
+  btnNpFullscreen?.addEventListener("click", () => {
+    if (typeof window.__veloToggleStageFullscreen === "function") {
+      window.__veloToggleStageFullscreen(true);
+    } else {
+      setNowPlayingFullscreen(!npFullscreen);
+    }
+  });
   npTabLyrics?.addEventListener("click", () => setNpTab("lyrics"));
   npTabQueue?.addEventListener("click", () => setNpTab("queue"));
 
