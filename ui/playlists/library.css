@@ -59,7 +59,15 @@
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 .pll-tabs button:hover { color: #fff; }
+.pll-tabs button:active { transform: scale(0.96); }
 .pll-tabs button[aria-pressed="true"] { background: rgba(255, 255, 255, 0.14); color: #fff; font-weight: 600; }
+
+@keyframes pllItemIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+}
 
 .pll-grid {
   display: grid;
@@ -67,8 +75,15 @@
   gap: 18px 14px;
   padding: 12px 0 28px;
 }
-.pll-card { position: relative; min-width: 0; border-radius: 12px; transition: background-color 0.15s ease; }
-.pll-card:hover { background: rgba(255, 255, 255, 0.06); }
+.pll-card {
+  position: relative;
+  min-width: 0;
+  border-radius: 12px;
+  transition: background-color 0.16s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: pllItemIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.pll-card:hover { background: rgba(255, 255, 255, 0.06); transform: translateY(-3px); }
+.pll-card:active { transform: translateY(-1px) scale(0.985); }
 .pll-open { display: flex; flex-direction: column; gap: 8px; width: 100%; padding: 8px; border: 0; background: none; color: #fff; font: inherit; text-align: left; cursor: pointer; }
 .pll-cover { display: grid; place-items: center; width: 100%; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: #222227; font-size: 36px; color: rgba(255, 255, 255, 0.6); }
 .pll-cover > * { width: 100%; height: 100%; min-height: 0; object-fit: cover; }
@@ -83,20 +98,54 @@
 .pll-text strong { font-size: 13.5px; font-weight: 600; }
 .pll-card small, .pll-song small, .pll-empty { font-size: 12px; color: rgba(255, 255, 255, 0.56); }
 
-.pll-play, .pll-pin { position: absolute; border: 0; cursor: pointer; opacity: 0; transition: opacity 0.15s ease; }
+.pll-play, .pll-pin {
+  position: absolute;
+  border: 0;
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(4px) scale(0.94);
+  transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
 .pll-play { right: 14px; bottom: 54px; width: 38px; height: 38px; border-radius: 50%; background: var(--accent, #1db954); color: #000; display: grid; place-items: center; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5); }
 .pll-pin { right: 14px; top: 14px; padding: 4px 10px; border-radius: 999px; background: rgba(0, 0, 0, 0.78); color: #fff; font-size: 11px; font-weight: 600; }
-.pll-card:hover button, .pll-card:focus-within button { opacity: 1; }
+.pll-card:hover button, .pll-card:focus-within button { opacity: 1; transform: translateY(0) scale(1); }
+.pll-play:hover { transform: scale(1.07) !important; }
 .pll-card button:disabled { display: none; }
 
 .pll-grid.songs { grid-template-columns: 1fr; gap: 2px; }
-.pll-song { display: flex; align-items: center; gap: 12px; padding: 6px 8px; border: 0; border-radius: 8px; background: none; color: #fff; font: inherit; text-align: left; cursor: pointer; }
+.pll-song {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: #fff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.14s ease, transform 0.16s ease;
+  animation: pllItemIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
 .pll-song:hover { background: rgba(255, 255, 255, 0.08); }
+.pll-song:active { transform: scale(0.99); }
 .pll-song .pll-cover { flex: none; width: 42px; border-radius: 6px; font-size: 18px; }
 .pll-song .pll-text { flex: 1; }
 .pll-heading { font-size: 16px; font-weight: 700; color: #fff; margin: 4px 0 8px; }
 
 /* --- Modals (Create Playlist & Import from Spotify) --- */
+@keyframes pllDialogIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+}
+
+@keyframes pllBackdropIn {
+  from { opacity: 0; }
+}
+
 .pll-dialog {
   width: min(500px, 92vw);
   padding: 26px;
@@ -106,8 +155,20 @@
   color: #fff;
   box-shadow: 0 28px 80px rgba(0, 0, 0, 0.8);
   margin: auto;
+  animation: pllDialogIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
-.pll-dialog::backdrop { background: rgba(0, 0, 0, 0.68); }
+.pll-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.68);
+  animation: pllBackdropIn 0.2s ease both;
+}
+
+body.reduce-motion .pll-card,
+body.reduce-motion .pll-song,
+body.reduce-motion .pll-dialog,
+body.reduce-motion .pll-dialog::backdrop {
+  animation: none !important;
+  transition: none !important;
+}
 .pll-dlg-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
 .pll-dlg-title-wrap { display: flex; align-items: center; gap: 10px; }
 .pll-dlg-title-wrap h2 { margin: 0; font-size: 18px; font-weight: 700; }
