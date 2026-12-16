@@ -457,18 +457,18 @@
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(340px, 440px) 1fr;
-  gap: 72px;
+  grid-template-columns: 1fr minmax(340px, 460px);
+  gap: 56px;
   align-items: center;
   width: 100%;
-  max-width: 1240px;
+  max-width: 1120px;
   margin: 0 auto;
 }
 
 .now-playing-view.fullscreen .np-stage {
-  grid-template-columns: minmax(340px, 440px) 1fr;
+  grid-template-columns: 1fr minmax(380px, 520px);
   gap: 72px;
-  max-width: 1320px;
+  max-width: 1240px;
 }
 
 @media (max-width: 820px) {
