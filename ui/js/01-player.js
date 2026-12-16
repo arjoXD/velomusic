@@ -209,6 +209,8 @@
   const repeatOneBadge = document.getElementById("repeat-one-badge");
 
   const seekSlider = document.getElementById("seek-slider");
+  const seekWaveCanvas = document.getElementById("seek-wave-canvas");
+  const npSeekWaveCanvas = document.getElementById("np-seek-wave-canvas");
   const timeElapsed = document.getElementById("time-elapsed");
   const timeTotal = document.getElementById("time-total");
 
@@ -232,6 +234,136 @@
     isSeeking: false,
   };
 
+  // Glowing multi-strand sine-wave seek bar indicator
+  let seekWaveRaf = null;
+  let lastWaveDrawMs = 0;
+
+  function drawSeekWaveOn(canvas, pct, phase, isPlaying) {
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.round(rect.width);
+    const h = Math.round(rect.height);
+    if (w < 10 || h < 8) return;
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.clearRect(0, 0, w, h);
+
+    const midY = h / 2 + 2;
+    const clamped = Math.max(0, Math.min(1, pct));
+    const fillX = Math.max(0, Math.min(w - 5, clamped * (w - 10) + 5));
+    const accent =
+      getComputedStyle(document.documentElement).getPropertyValue("--ambient-accent").trim() ||
+      getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() ||
+      "#1db954";
+
+    // Unfilled track line
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.22)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(fillX, midY);
+    ctx.lineTo(w - 2, midY);
+    ctx.stroke();
+
+    if (fillX > 6) {
+      if (isPlaying) {
+        const strands = [
+          { amp: 4.5, freq: 0.042, speed: 1.0, alpha: 0.42, color: accent, lw: 1.3 },
+          { amp: 3.6, freq: 0.056, speed: -1.35, alpha: 0.55, color: "#dce6ff", lw: 1.15 },
+          { amp: 2.8, freq: 0.032, speed: 0.75, alpha: 0.35, color: "#ffffff", lw: 1.0 },
+        ];
+        for (const st of strands) {
+          ctx.save();
+          ctx.globalAlpha = st.alpha;
+          ctx.strokeStyle = st.color;
+          ctx.lineWidth = st.lw;
+          ctx.beginPath();
+          const steps = Math.max(12, Math.floor((fillX - 4) / 3));
+          for (let i = 0; i <= steps; i++) {
+            const u = i / steps;
+            const x = 4 + u * (fillX - 4);
+            const env = Math.sin(u * Math.PI);
+            const wave = Math.sin(x * st.freq + phase * st.speed);
+            const y = midY - Math.abs(wave) * st.amp * env - wave * 1.4 * env;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // Base filled glowing bar
+      ctx.save();
+      ctx.shadowColor = "rgba(215, 228, 255, 0.65)";
+      ctx.shadowBlur = 6;
+      ctx.strokeStyle = "#e6eeff";
+      ctx.lineWidth = 2.6;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(4, midY);
+      ctx.lineTo(fillX, midY);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Glowing thumb dot
+    ctx.save();
+    ctx.shadowColor = "rgba(220, 232, 255, 0.85)";
+    ctx.shadowBlur = 8;
+    ctx.fillStyle = "#eef4ff";
+    ctx.beginPath();
+    ctx.arc(fillX, midY, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function renderSeekWaves(nowMs = performance.now()) {
+    const dur = Math.max(0, state.durationSecs);
+    const isPlaying = state.status === "Playing" && !state.buffering;
+    const pos = state.isSeeking
+      ? Number(seekSlider?.value || 0)
+      : Math.min(dur || 0, Math.max(0, state.positionSecs));
+    const pct = dur > 0 ? pos / dur : 0;
+    const phase = nowMs * 0.0032;
+    drawSeekWaveOn(seekWaveCanvas, pct, phase, isPlaying);
+    if (typeof npOpen !== "undefined" && npOpen && npSeekWaveCanvas) {
+      const npPos = typeof npIsSeeking !== "undefined" && npIsSeeking
+        ? Number(document.getElementById("np-seek-slider")?.value || 0)
+        : pos;
+      drawSeekWaveOn(npSeekWaveCanvas, dur > 0 ? npPos / dur : 0, phase, isPlaying);
+    }
+  }
+
+  function syncSeekWaveLoop() {
+    const shouldAnimate = state.status === "Playing" && !state.buffering;
+    if (!shouldAnimate) {
+      if (seekWaveRaf !== null) {
+        cancelAnimationFrame(seekWaveRaf);
+        seekWaveRaf = null;
+      }
+      renderSeekWaves();
+      return;
+    }
+    if (seekWaveRaf !== null) return;
+    const tick = (now) => {
+      if (state.status !== "Playing" || state.buffering) {
+        seekWaveRaf = null;
+        renderSeekWaves(now);
+        return;
+      }
+      if (now - lastWaveDrawMs >= 33) {
+        lastWaveDrawMs = now;
+        renderSeekWaves(now);
+      }
+      seekWaveRaf = requestAnimationFrame(tick);
+    };
+    seekWaveRaf = requestAnimationFrame(tick);
+  }
+
   function formatSecs(secs) {
     const total = Math.max(0, Math.floor(secs || 0));
     const m = Math.floor(total / 60);
@@ -254,6 +386,7 @@
       timeElapsed.textContent = formatSecs(pos);
       const showRem = localStorage.getItem("velomusic.timeRemaining") === "1";
       timeTotal.textContent = showRem && dur > 0 ? `-${formatSecs(Math.max(0, dur - pos))}` : formatSecs(dur);
+      renderSeekWaves();
       if (item && dur > 1) {
         const metaKey = `${item.title}__${item.artist}`;
         if (window.__lastEnrichedMetaKey !== metaKey) {
@@ -352,6 +485,7 @@
       timeElapsed.textContent = formatSecs(pos);
       const showRem = localStorage.getItem("velomusic.timeRemaining") === "1";
       timeTotal.textContent = showRem && dur > 0 ? `-${formatSecs(Math.max(0, dur - pos))}` : formatSecs(dur);
+      renderSeekWaves();
       if (item && dur > 1) {
         const metaKey = `${item.title}__${item.artist}`;
         if (window.__lastEnrichedMetaKey !== metaKey) {
@@ -388,6 +522,7 @@
     if (typeof syncLikeButton === "function") {
       syncLikeButton();
     }
+    syncSeekWaveLoop();
   }
 
   function nextRepeatMode(mode) {
@@ -412,6 +547,7 @@
     const val = Number(seekSlider.value) || 0;
     timeElapsed.textContent = formatSecs(val);
     updateSliderFill(seekSlider, (val / dur) * 100);
+    renderSeekWaves();
   });
 
   seekSlider?.addEventListener("change", async () => {

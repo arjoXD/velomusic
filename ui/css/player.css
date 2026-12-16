@@ -221,6 +221,37 @@
   opacity: 1;
 }
 
+.seek-wave-wrap {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  height: 20px;
+}
+
+.seek-wave-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.seek-wave-wrap .range-slider {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 20px;
+  background: transparent !important;
+  background-image: none !important;
+}
+
+.seek-wave-wrap .range-slider::-webkit-slider-thumb {
+  width: 12px;
+  height: 12px;
+  opacity: 0;
+}
+
 .volume-slider {
   flex: 0 0 96px;
   width: 96px;

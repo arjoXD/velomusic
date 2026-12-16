@@ -1167,7 +1167,10 @@
 
             <div class="np-inline-controls">
               <div class="np-seek-row">
-                <input id="np-seek-slider" class="range-slider" type="range" min="0" max="100" step="0.1" value="0" />
+                <div class="seek-wave-wrap">
+                  <canvas id="np-seek-wave-canvas" class="seek-wave-canvas" aria-hidden="true"></canvas>
+                  <input id="np-seek-slider" class="range-slider" type="range" min="0" max="100" step="0.1" value="0" />
+                </div>
                 <div class="np-time-row">
                   <span id="np-time-elapsed" class="time-label">0:00</span>
                   <span id="np-time-total" class="time-label">0:00</span>
@@ -1403,7 +1406,10 @@
 
         <div class="seek-row">
           <span id="time-elapsed" class="time-label">0:00</span>
-          <input id="seek-slider" class="range-slider" type="range" min="0" max="100" step="0.1" value="0" />
+          <div class="seek-wave-wrap">
+            <canvas id="seek-wave-canvas" class="seek-wave-canvas" aria-hidden="true"></canvas>
+            <input id="seek-slider" class="range-slider" type="range" min="0" max="100" step="0.1" value="0" />
+          </div>
           <span id="time-total" class="time-label">0:00</span>
         </div>
       </div>
