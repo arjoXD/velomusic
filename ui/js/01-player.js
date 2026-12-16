@@ -91,6 +91,46 @@
     el.style.setProperty("--fill", `${Math.max(0, Math.min(100, pct))}%`);
   }
 
+  function renderSeekOnly() {
+    const item = state.currentItem;
+    if (!state.isSeeking) {
+      const dur = Math.max(0, state.durationSecs);
+      const pos = Math.min(dur || 0, Math.max(0, state.positionSecs));
+      seekSlider.max = String(dur > 0 ? dur : 100);
+      seekSlider.value = String(dur > 0 ? pos : 0);
+      updateSliderFill(seekSlider, dur > 0 ? (pos / dur) * 100 : 0);
+      timeElapsed.textContent = formatSecs(pos);
+      const showRem = localStorage.getItem("velomusic.timeRemaining") === "1";
+      timeTotal.textContent = showRem && dur > 0 ? `-${formatSecs(Math.max(0, dur - pos))}` : formatSecs(dur);
+      if (item && dur > 1) {
+        const metaKey = `${item.title}__${item.artist}`;
+        if (window.__lastEnrichedMetaKey !== metaKey) {
+          window.__lastEnrichedMetaKey = metaKey;
+          invoke("enrich_saved_track_meta", {
+            title: item.title || "",
+            artist: item.artist || "",
+            album: item.album || null,
+            durationMs: Math.round(dur * 1000),
+          }).catch(() => {});
+        }
+      }
+    }
+    if (typeof npOpen !== "undefined" && npOpen && typeof npSeekSlider !== "undefined" && !npIsSeeking) {
+      const dur = Math.max(0, state.durationSecs);
+      const pos = Math.min(dur || 0, Math.max(0, state.positionSecs));
+      if (npSeekSlider) {
+        npSeekSlider.max = String(dur > 0 ? dur : 100);
+        npSeekSlider.value = String(dur > 0 ? pos : 0);
+        updateSliderFill(npSeekSlider, dur > 0 ? (pos / dur) * 100 : 0);
+      }
+      if (npTimeElapsed) npTimeElapsed.textContent = formatSecs(pos);
+      const showRem = localStorage.getItem("velomusic.timeRemaining") === "1";
+      if (npTimeTotal) {
+        npTimeTotal.textContent = showRem && dur > 0 ? `-${formatSecs(Math.max(0, dur - pos))}` : formatSecs(dur);
+      }
+    }
+  }
+
   function renderPlayer() {
     const item = state.currentItem;
     if (item) {
@@ -255,13 +295,6 @@
     { passive: false }
   );
 
-  document.addEventListener("keydown", (e) => {
-    if (e.code === "Space" && e.target.tagName !== "INPUT" && e.target.tagName !== "TEXTAREA") {
-      e.preventDefault();
-      invoke("toggle_pause");
-    }
-  });
-
   // --- Backend event stream ---
   listen("velomusic://event", (event) => {
     const payload = event.payload;
@@ -317,7 +350,8 @@
         ) {
           maybeRefetchLyricsWithDuration();
         }
-        break;
+        renderSeekOnly();
+        return;
       case "VolumeChanged":
         state.volume = payload.data.volume;
         state.muted = payload.data.muted;
@@ -335,16 +369,6 @@
         return;
     }
     renderPlayer();
-    if (!snap.current_item && localStorage.getItem("velomusic.resumeLast") !== "0") {
-      const autoPlay = localStorage.getItem("velomusic.resumeAutoPlay") === "1";
-      invoke("resume_last_session", { autoPlay }).catch(() => {});
-    }
-    const DEFAULT_DISCORD_APP_ID = "1515050360706830519";
-    const discEnabled = localStorage.getItem("velomusic.discordEnabled") !== "0";
-    const discAppId = localStorage.getItem("velomusic.discordAppId") || DEFAULT_DISCORD_APP_ID;
-    if (discEnabled && discAppId) {
-      invoke("set_discord_rpc", { enabled: true, appId: discAppId }).catch(() => {});
-    }
   });
 
   invoke("get_snapshot").then((snap) => {

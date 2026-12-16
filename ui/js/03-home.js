@@ -39,6 +39,8 @@
     }
     const img = document.createElement("img");
     img.alt = "";
+    img.loading = "lazy";
+    img.decoding = "async";
     let step = 0;
     img.onload = () => {
       if (img.naturalWidth > img.naturalHeight * 1.12 || img.src.includes("i.ytimg.com")) {

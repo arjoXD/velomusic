@@ -89,6 +89,9 @@
     else setNpTab(npActiveTab);
     syncNowPlayingControls();
     onTrackChangedForNowPlaying();
+    if (npCoverVideo && !npCoverVideo.classList.contains("hidden") && state.status === "Playing") {
+      npCoverVideo.play().catch(() => {});
+    }
     startLyricsLoop();
   }
 
@@ -99,6 +102,9 @@
     }
     npOpen = false;
     stopLyricsLoop();
+    if (npCoverVideo && !npCoverVideo.paused) {
+      npCoverVideo.pause();
+    }
     npView.classList.add("np-closing");
     clearTimeout(npCloseTimer);
     npCloseTimer = setTimeout(() => {
@@ -234,8 +240,9 @@
         }
         npCoverImg.classList.remove("hidden");
         npCoverPlaceholder.classList.add("hidden");
-        if (npAmbientBg.src !== thumb) {
-          npAmbientBg.src = thumb;
+        const ambientSrc = rawThumb || thumb;
+        if (npAmbientBg.src !== ambientSrc) {
+          npAmbientBg.src = ambientSrc;
         }
         npAmbientBg.classList.remove("hidden");
       } else {

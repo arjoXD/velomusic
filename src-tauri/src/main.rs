@@ -2392,7 +2392,10 @@ fn main() {
                                 discord_rpc::clear_presence();
                             }
                         } else if let EngineEvent::PositionChanged { position_secs, duration_secs } = ev {
-                            if (position_secs as u64).is_multiple_of(5) {
+                            static LAST_SESSION_SAVE_BUCKET: std::sync::atomic::AtomicU64 =
+                                std::sync::atomic::AtomicU64::new(u64::MAX);
+                            let bucket = (position_secs as u64) / 5;
+                            if LAST_SESSION_SAVE_BUCKET.swap(bucket, Ordering::Relaxed) != bucket {
                                 save_last_session_snapshot(&engine_for_events);
                             }
                             if let Some(ref item) = engine_for_events.snapshot().current_item {

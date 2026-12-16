@@ -359,14 +359,19 @@
     return idx;
   }
 
+  let lastLyricsRenderStamp = "";
+
   function updateWordSyncedLyrics() {
     if (!npOpen || npActiveTab !== "lyrics" || lyricsLineNodes.length === 0) return;
-    const elapsed =
-      state.status === "Playing" && !state.buffering
-        ? state.positionSecs + (performance.now() - lastPosTimeMs) / 1000
-        : state.positionSecs;
+    const isPlaying = state.status === "Playing" && !state.buffering;
+    const elapsed = isPlaying
+      ? state.positionSecs + (performance.now() - lastPosTimeMs) / 1000
+      : state.positionSecs;
     const t = elapsed + lyricsOffsetSecs;
     const posMs = t * 1000;
+    const stamp = `${state.status}|${state.buffering}|${t.toFixed(3)}`;
+    if (!isPlaying && stamp === lastLyricsRenderStamp) return;
+    lastLyricsRenderStamp = stamp;
 
     const activeIdx = lineAtSec(t);
     const scrollIdx = lineAtSec(t + 0.5); // Limusic: scroll 500ms ahead
@@ -397,8 +402,14 @@
       const isPast = idx < activeIdx;
       const isHalo = isActive || idx === activeIdx - 1;
 
-      node.el.classList.toggle("active", isActive);
-      node.el.classList.toggle("past", isPast);
+      if (node.wasActive !== isActive) {
+        node.el.classList.toggle("active", isActive);
+        node.wasActive = isActive;
+      }
+      if (node.wasPast !== isPast) {
+        node.el.classList.toggle("past", isPast);
+        node.wasPast = isPast;
+      }
 
       if (node.isNotes || !node.hasWordTimes) continue;
 
