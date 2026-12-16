@@ -100,64 +100,6 @@
   });
   syncMaximizedIcon();
 
-  // Ambient Color Extraction from cover art
-  const ambientColorCache = new Map();
-  window.__veloUpdateAmbientAccent = function updateAmbientAccent(src) {
-    if (!src) {
-      document.documentElement.style.removeProperty("--ambient-accent");
-      return;
-    }
-    if (ambientColorCache.has(src)) {
-      const cached = ambientColorCache.get(src);
-      if (cached) document.documentElement.style.setProperty("--ambient-accent", cached);
-      else document.documentElement.style.removeProperty("--ambient-accent");
-      return;
-    }
-    const img = new Image();
-    img.crossOrigin = "anonymous";
-    img.decoding = "async";
-    img.onload = () => {
-      try {
-        const c = document.createElement("canvas");
-        c.width = 20;
-        c.height = 20;
-        const ctx = c.getContext("2d", { willReadFrequently: true });
-        if (!ctx) return;
-        ctx.drawImage(img, 0, 0, 20, 20);
-        const data = ctx.getImageData(0, 0, 20, 20).data;
-        let bestScore = -1;
-        let bestRgb = null;
-        for (let i = 0; i < data.length; i += 4) {
-          const r = data[i];
-          const g = data[i + 1];
-          const b = data[i + 2];
-          const max = Math.max(r, g, b);
-          const min = Math.min(r, g, b);
-          if (max < 32 || min > 230) continue;
-          const sat = max === 0 ? 0 : (max - min) / max;
-          const lum = (max + min) / 510;
-          const score = sat * 0.75 + (1 - Math.abs(lum - 0.52) * 2) * 0.25;
-          if (score > bestScore) {
-            bestScore = score;
-            bestRgb = [r, g, b];
-          }
-        }
-        if (bestRgb) {
-          const lift = (v) => Math.min(245, Math.round(v * 1.12 + 12));
-          const colorStr = `rgb(${lift(bestRgb[0])}, ${lift(bestRgb[1])}, ${lift(bestRgb[2])})`;
-          ambientColorCache.set(src, colorStr);
-          document.documentElement.style.setProperty("--ambient-accent", colorStr);
-        } else {
-          ambientColorCache.set(src, null);
-        }
-      } catch (_) {
-        ambientColorCache.set(src, null);
-      }
-    };
-    img.onerror = () => ambientColorCache.set(src, null);
-    img.src = src;
-  };
-
   // Pre-blurred, downscaled (320px) canvas helper to avoid live GPU blur
   window.__veloRenderBlurredBg = function renderBlurredBg(canvas, src, opts = {}, onReady) {
     if (!canvas || !src) return;
@@ -256,7 +198,6 @@
     const clamped = Math.max(0, Math.min(1, pct));
     const fillX = Math.max(0, Math.min(w - 5, clamped * (w - 10) + 5));
     const accent =
-      getComputedStyle(document.documentElement).getPropertyValue("--ambient-accent").trim() ||
       getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() ||
       "#1db954";
 
@@ -440,7 +381,6 @@
         if (coverImg.src !== bestCover) {
           coverImg.style.transform = bestCover.includes("i.ytimg.com") ? "scale(1.36)" : "";
           coverImg.src = bestCover;
-          window.__veloUpdateAmbientAccent?.(bestCover);
         }
         coverImg.classList.remove("hidden");
         coverPlaceholder.classList.add("hidden");

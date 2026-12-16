@@ -138,89 +138,6 @@
     });
   }
 
-  const btnNpTranslate = document.getElementById("btn-np-translate");
-  const npTranslateLabel = document.getElementById("np-translate-label");
-  let lyricSubMode = localStorage.getItem("velomusic.lyricSubMode") || "off";
-  if (!["off", "romanize", "translate"].includes(lyricSubMode)) lyricSubMode = "off";
-
-  function syncTranslateBtnUI() {
-    if (!btnNpTranslate || !npTranslateLabel) return;
-    if (lyricSubMode === "romanize") {
-      npTranslateLabel.textContent = "Rom";
-      btnNpTranslate.title = "Lyrics: Romanization (click for English Translation)";
-      btnNpTranslate.classList.add("active");
-    } else if (lyricSubMode === "translate") {
-      npTranslateLabel.textContent = "Eng";
-      btnNpTranslate.title = "Lyrics: English Translation (click to turn Off)";
-      btnNpTranslate.classList.add("active");
-    } else {
-      npTranslateLabel.textContent = "Orig";
-      btnNpTranslate.title = "Lyrics: Original (click for Romanization / Translation)";
-      btnNpTranslate.classList.remove("active");
-    }
-  }
-  syncTranslateBtnUI();
-
-  async function applyLyricSubtitles(lyrics) {
-    if (!npLyricsList) return;
-    for (const old of npLyricsList.querySelectorAll(".np-lyric-sub")) {
-      old.remove();
-    }
-    if (lyricSubMode === "off" || !lyrics?.synced?.length) return;
-    const mode = lyricSubMode;
-    const keySnapshot = lyricsTrackKey;
-    const cacheKey = `${keySnapshot}|${mode}`;
-    const lineNodes = lyricsLineNodes.filter((n) => !n.isNotes);
-    const texts = (lyrics.synced || []).map((l) => (l.text || "").trim());
-    if (lineNodes.length === 0 || texts.length === 0) return;
-
-    let subs = null;
-    try {
-      const cMap = JSON.parse(localStorage.getItem("velomusic.lyricSubCache") || "{}");
-      if (Array.isArray(cMap[cacheKey])) subs = cMap[cacheKey];
-    } catch (_) {}
-
-    if (!subs) {
-      try {
-        subs = await invoke("transform_lyrics_lines", { lines: texts, mode });
-        if (Array.isArray(subs) && subs.length > 0) {
-          try {
-            const cMap = JSON.parse(localStorage.getItem("velomusic.lyricSubCache") || "{}");
-            cMap[cacheKey] = subs;
-            const keys = Object.keys(cMap);
-            if (keys.length > 30) delete cMap[keys[0]];
-            localStorage.setItem("velomusic.lyricSubCache", JSON.stringify(cMap));
-          } catch (_) {}
-        }
-      } catch (_) {
-        return;
-      }
-    }
-
-    if (lyricsTrackKey !== keySnapshot || lyricSubMode !== mode || !Array.isArray(subs)) return;
-    lineNodes.forEach((node, idx) => {
-      const subText = (subs[idx] || "").trim();
-      const origText = (texts[idx] || "").trim();
-      if (!subText || subText.toLowerCase() === origText.toLowerCase()) return;
-      const subEl = document.createElement("span");
-      subEl.className = "np-lyric-sub";
-      subEl.textContent = subText;
-      node.el.appendChild(subEl);
-    });
-  }
-
-  btnNpTranslate?.addEventListener("click", () => {
-    lyricSubMode =
-      lyricSubMode === "off" ? "romanize" : lyricSubMode === "romanize" ? "translate" : "off";
-    try {
-      localStorage.setItem("velomusic.lyricSubMode", lyricSubMode);
-    } catch (_) {}
-    syncTranslateBtnUI();
-    if (currentLyrics) {
-      applyLyricSubtitles(currentLyrics);
-    }
-  });
-
   function renderLyricsContent(lyrics) {
     if (!npLyricsList) return;
     attachLyricScrollListeners();
@@ -419,7 +336,6 @@
           appendNotesLine(gapStart, nextTime);
         }
       });
-      applyLyricSubtitles(lyrics);
       return;
     }
 
