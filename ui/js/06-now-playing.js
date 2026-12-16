@@ -79,6 +79,38 @@
     .catch(() => {});
 
   let npCloseTimer = null;
+  let ambientVideoTimer = null;
+
+  function stopAmbientVideoSync() {
+    if (ambientVideoTimer !== null) {
+      clearInterval(ambientVideoTimer);
+      ambientVideoTimer = null;
+    }
+  }
+
+  function startAmbientVideoSync() {
+    if (ambientVideoTimer !== null) return;
+    ambientVideoTimer = setInterval(() => {
+      if (!npOpen || !npCoverVideo || !npAmbientBg || npCoverVideo.classList.contains("hidden")) {
+        stopAmbientVideoSync();
+        return;
+      }
+      if (npCoverVideo.paused || npCoverVideo.readyState < 2) return;
+      const w = 160;
+      const h = 160;
+      if (npAmbientBg.width !== w || npAmbientBg.height !== h) {
+        npAmbientBg.width = w;
+        npAmbientBg.height = h;
+      }
+      const ctx = npAmbientBg.getContext("2d");
+      if (!ctx) return;
+      const pad = 16;
+      ctx.filter = "blur(8px) saturate(1.6) brightness(0.45)";
+      ctx.drawImage(npCoverVideo, -pad, -pad, w + pad * 2, h + pad * 2);
+      ctx.filter = "none";
+      npAmbientBg.classList.remove("hidden");
+    }, 85);
+  }
 
   function openNowPlaying(tab) {
     if (!npView || !welcomeScreen.classList.contains("hidden")) return;
@@ -90,7 +122,7 @@
     syncNowPlayingControls();
     onTrackChangedForNowPlaying();
     if (npCoverVideo && !npCoverVideo.classList.contains("hidden") && state.status === "Playing") {
-      npCoverVideo.play().catch(() => {});
+      npCoverVideo.play().then(startAmbientVideoSync).catch(() => {});
     }
     startLyricsLoop();
   }
@@ -102,6 +134,7 @@
     }
     npOpen = false;
     stopLyricsLoop();
+    stopAmbientVideoSync();
     if (npCoverVideo && !npCoverVideo.paused) {
       npCoverVideo.pause();
     }
@@ -267,10 +300,11 @@
     const playing = state.status === "Playing" || state.status === "Loading";
     npCoverWrap?.classList.toggle("playing", state.status === "Playing");
     if (npCoverVideo && !npCoverVideo.classList.contains("hidden")) {
-      if (state.status === "Playing") {
-        npCoverVideo.play().catch(() => {});
+      if (state.status === "Playing" && npOpen) {
+        npCoverVideo.play().then(startAmbientVideoSync).catch(() => {});
       } else if (state.status === "Paused" || state.status === "Stopped") {
         npCoverVideo.pause();
+        stopAmbientVideoSync();
       }
     }
     npIconPlay?.classList.toggle("hidden", playing);
@@ -407,6 +441,7 @@
         window.__veloHls = null;
       }
       if (npCoverVideo) {
+        stopAmbientVideoSync();
         npCoverVideo.classList.remove("ready");
         npCoverVideo.classList.add("hidden");
         npCoverVideo.removeAttribute("src");
@@ -421,8 +456,9 @@
           requestAnimationFrame(() => npCoverVideo.classList.add("ready"));
           if (state.status === "Paused" || state.status === "Stopped") {
             npCoverVideo.pause();
+            stopAmbientVideoSync();
           } else {
-            npCoverVideo.play().catch(() => {});
+            npCoverVideo.play().then(startAmbientVideoSync).catch(() => {});
           }
         };
         npCoverVideo.onerror = () => {
@@ -467,8 +503,9 @@
             requestAnimationFrame(() => npCoverVideo.classList.add("ready"));
             if (state.status === "Paused" || state.status === "Stopped") {
               npCoverVideo.pause();
+              stopAmbientVideoSync();
             } else {
-              npCoverVideo.play().catch(() => {});
+              npCoverVideo.play().then(startAmbientVideoSync).catch(() => {});
             }
           });
           hls.on(Hls.Events.ERROR, (_, data) => {

@@ -8,8 +8,22 @@
   const { listen } = tauri.event;
   const appBootMs = performance.now();
 
-  // Disable browser right-click context menu
+  // Disable browser right-click context menu & DevTools shortcuts (Ctrl+Shift+I/J/C, F12)
   document.addEventListener("contextmenu", (e) => e.preventDefault());
+  window.addEventListener(
+    "keydown",
+    (e) => {
+      const k = (e.key || "").toUpperCase();
+      if (
+        k === "F12" ||
+        ((e.ctrlKey || e.metaKey) && e.shiftKey && (k === "I" || k === "J" || k === "C"))
+      ) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    },
+    true,
+  );
 
   // --- Titlebar controls ---
   const btnNavBack = document.getElementById("btn-back");
