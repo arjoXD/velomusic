@@ -159,6 +159,7 @@
 
   async function setNowPlayingFullscreen(enable) {
     npFullscreen = Boolean(enable);
+    document.body.classList.toggle("np-fullscreen", npFullscreen);
     npView?.classList.toggle("fullscreen", npFullscreen);
     npView?.classList.remove("fullscreen-idle");
     clearTimeout(fsIdleTimer);

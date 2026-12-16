@@ -306,10 +306,15 @@
   }
 }
 
+body.np-fullscreen > .titlebar,
+body.np-fullscreen > .player-bar {
+  display: none !important;
+}
+
 .now-playing-view.fullscreen {
   position: fixed;
   inset: 0;
-  z-index: 80;
+  z-index: 300;
   padding: 28px 64px 44px;
   background: #050507;
 }
