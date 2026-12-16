@@ -58,6 +58,8 @@ pub struct UserLibraryStore {
     pub playlists: Vec<UserPlaylist>,
 }
 
+pub static LIBRARY_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 pub fn library_store_path(data_dir: &Path) -> PathBuf {
     data_dir.join("library_store.json")
 }

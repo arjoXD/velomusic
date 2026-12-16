@@ -24,6 +24,7 @@ fn record_recent_track(item: &velomusic_backend::QueueItem) {
     };
     let vid = extract_youtube_video_id(url).unwrap_or_else(|| url.to_string());
     let dir = default_data_dir();
+    let _guard = storage::LIBRARY_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let mut store = load_library_store(&dir);
     store.recent.retain(|t| t.webpage_url != url && t.id != vid);
     store.recent.insert(
@@ -48,8 +49,13 @@ fn record_recent_track(item: &velomusic_backend::QueueItem) {
 }
 
 #[tauri::command]
-fn get_user_library() -> UserLibraryStore {
-    load_library_store(&default_data_dir())
+async fn get_user_library() -> UserLibraryStore {
+    tauri::async_runtime::spawn_blocking(|| {
+        let _guard = storage::LIBRARY_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        load_library_store(&default_data_dir())
+    })
+    .await
+    .unwrap_or_default()
 }
 
 fn extract_yt_video_id(track: &SavedTrack) -> Option<String> {
@@ -118,54 +124,69 @@ fn push_ytmusic_like_state(app: &tauri::AppHandle, video_id: String, desired_lik
 }
 
 #[tauri::command]
-fn toggle_like_track(app: tauri::AppHandle, track: SavedTrack) -> Result<bool, String> {
-    let dir = default_data_dir();
-    let mut store = load_library_store(&dir);
-    let now_liked = if let Some(pos) = store
-        .liked
-        .iter()
-        .position(|t| t.webpage_url == track.webpage_url || (!track.id.is_empty() && t.id == track.id))
-    {
-        store.liked.remove(pos);
-        save_library_store(&dir, &store)?;
-        false
-    } else {
-        store.liked.insert(0, track.clone());
-        save_library_store(&dir, &store)?;
-        true
-    };
-    if load_profile(&dir).google_signed_in {
-        if let Some(vid) = extract_yt_video_id(&track) {
-            push_ytmusic_like_state(&app, vid, now_liked);
+async fn toggle_like_track(app: tauri::AppHandle, track: SavedTrack) -> Result<bool, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let dir = default_data_dir();
+        let now_liked = {
+            let _guard = storage::LIBRARY_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+            let mut store = load_library_store(&dir);
+            if let Some(pos) = store
+                .liked
+                .iter()
+                .position(|t| t.webpage_url == track.webpage_url || (!track.id.is_empty() && t.id == track.id))
+            {
+                store.liked.remove(pos);
+                save_library_store(&dir, &store)?;
+                false
+            } else {
+                store.liked.insert(0, track.clone());
+                save_library_store(&dir, &store)?;
+                true
+            }
+        };
+        if load_profile(&dir).google_signed_in {
+            if let Some(vid) = extract_yt_video_id(&track) {
+                let app_h = app.clone();
+                let _ = app.run_on_main_thread(move || {
+                    push_ytmusic_like_state(&app_h, vid, now_liked);
+                });
+            }
         }
-    }
-    Ok(now_liked)
+        Ok(now_liked)
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
-fn create_playlist(name: String, storage_kind: Option<String>) -> Result<UserPlaylist, String> {
-    let trimmed = name.trim();
-    if trimmed.is_empty() {
-        return Err("Playlist name cannot be empty".to_string());
-    }
-    let dir = default_data_dir();
-    let mut store = load_library_store(&dir);
-    let now = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0);
-    let pl = UserPlaylist {
-        id: format!("pl_{now}_{}", store.playlists.len() + 1),
-        name: trimmed.to_string(),
-        created_at: now,
-        custom_cover: None,
-        storage_kind: storage_kind.or_else(|| Some("csv".to_string())),
-        tracks: Vec::new(),
-    };
-    store.playlists.insert(0, pl.clone());
-    save_library_store(&dir, &store)?;
-    let _ = write_playlist_csv(&dir, &pl);
-    Ok(pl)
+async fn create_playlist(name: String, storage_kind: Option<String>) -> Result<UserPlaylist, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let trimmed = name.trim();
+        if trimmed.is_empty() {
+            return Err("Playlist name cannot be empty".to_string());
+        }
+        let dir = default_data_dir();
+        let _guard = storage::LIBRARY_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let mut store = load_library_store(&dir);
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
+        let pl = UserPlaylist {
+            id: format!("pl_{now}_{}", store.playlists.len() + 1),
+            name: trimmed.to_string(),
+            created_at: now,
+            custom_cover: None,
+            storage_kind: storage_kind.or_else(|| Some("csv".to_string())),
+            tracks: Vec::new(),
+        };
+        store.playlists.insert(0, pl.clone());
+        save_library_store(&dir, &store)?;
+        let _ = write_playlist_csv(&dir, &pl);
+        Ok(pl)
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 fn playlists_csv_dir(data_dir: &Path) -> PathBuf {
@@ -234,100 +255,125 @@ fn parse_csv_line(line: &str) -> Vec<String> {
 }
 
 #[tauri::command]
-fn set_playlist_cover(id: String, cover: Option<String>) -> Result<(), String> {
-    let dir = default_data_dir();
-    let mut store = load_library_store(&dir);
-    let Some(pl) = store.playlists.iter_mut().find(|p| p.id == id) else {
-        return Err("Playlist not found".to_string());
-    };
-    pl.custom_cover = cover.filter(|s| !s.trim().is_empty());
-    save_library_store(&dir, &store)
+async fn set_playlist_cover(id: String, cover: Option<String>) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let dir = default_data_dir();
+        let _guard = storage::LIBRARY_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let mut store = load_library_store(&dir);
+        let Some(pl) = store.playlists.iter_mut().find(|p| p.id == id) else {
+            return Err("Playlist not found".to_string());
+        };
+        pl.custom_cover = cover.filter(|s| !s.trim().is_empty());
+        save_library_store(&dir, &store)
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
-fn reorder_playlist_track(playlist_id: String, from_index: usize, to_index: usize) -> Result<(), String> {
-    let dir = default_data_dir();
-    let mut store = load_library_store(&dir);
-    let Some(pl) = store.playlists.iter_mut().find(|p| p.id == playlist_id) else {
-        return Err("Playlist not found".to_string());
-    };
-    if from_index >= pl.tracks.len() || to_index >= pl.tracks.len() || from_index == to_index {
-        return Ok(());
-    }
-    let item = pl.tracks.remove(from_index);
-    pl.tracks.insert(to_index, item);
-    let pl_clone = pl.clone();
-    save_library_store(&dir, &store)?;
-    let _ = write_playlist_csv(&dir, &pl_clone);
-    Ok(())
-}
-
-#[tauri::command]
-fn export_playlist_csv(id: String) -> Result<String, String> {
-    let dir = default_data_dir();
-    let store = load_library_store(&dir);
-    let Some(pl) = store.playlists.iter().find(|p| p.id == id) else {
-        return Err("Playlist not found".to_string());
-    };
-    write_playlist_csv(&dir, pl)
-}
-
-#[tauri::command]
-fn import_playlist_csv(name: String, csv_text: String) -> Result<UserPlaylist, String> {
-    let mut tracks = Vec::new();
-    for (idx, line) in csv_text.lines().enumerate() {
-        let trimmed = line.trim();
-        if trimmed.is_empty() {
-            continue;
+async fn reorder_playlist_track(playlist_id: String, from_index: usize, to_index: usize) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let dir = default_data_dir();
+        let _guard = storage::LIBRARY_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let mut store = load_library_store(&dir);
+        let Some(pl) = store.playlists.iter_mut().find(|p| p.id == playlist_id) else {
+            return Err("Playlist not found".to_string());
+        };
+        if from_index >= pl.tracks.len() || to_index >= pl.tracks.len() || from_index == to_index {
+            return Ok(());
         }
-        let cols = parse_csv_line(trimmed);
-        if idx == 0 && cols.first().map(|s| s.eq_ignore_ascii_case("title")).unwrap_or(false) {
-            continue;
-        }
-        let title = cols.first().cloned().unwrap_or_default();
-        let artist = cols.get(1).cloned().unwrap_or_else(|| "Unknown Artist".to_string());
-        let album = cols.get(2).cloned().filter(|s| !s.is_empty());
-        let duration_ms = cols.get(3).and_then(|s| s.parse::<u64>().ok()).unwrap_or(0);
-        let url = cols.get(4).cloned().unwrap_or_default();
-        let thumb = cols.get(5).cloned().filter(|s| !s.is_empty());
-        if title.is_empty() || url.is_empty() {
-            continue;
-        }
-        let vid = extract_youtube_video_id(&url).unwrap_or_else(|| url.clone());
-        tracks.push(SavedTrack {
-            id: vid,
-            title,
-            artist,
-            album,
-            duration_ms,
-            thumbnail_url: thumb,
-            webpage_url: url,
-            source: "youtube".to_string(),
-        });
-    }
-    let dir = default_data_dir();
-    let mut store = load_library_store(&dir);
-    let now = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0);
-    let pl = UserPlaylist {
-        id: format!("pl_{now}_{}", store.playlists.len() + 1),
-        name: if name.trim().is_empty() { "Imported CSV".to_string() } else { name.trim().to_string() },
-        created_at: now,
-        custom_cover: None,
-        storage_kind: Some("csv".to_string()),
-        tracks,
-    };
-    store.playlists.insert(0, pl.clone());
-    save_library_store(&dir, &store)?;
-    let _ = write_playlist_csv(&dir, &pl);
-    Ok(pl)
+        let item = pl.tracks.remove(from_index);
+        pl.tracks.insert(to_index, item);
+        let pl_clone = pl.clone();
+        save_library_store(&dir, &store)?;
+        let _ = write_playlist_csv(&dir, &pl_clone);
+        Ok(())
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
-fn enqueue_track(engine: State<'_, MusicEngine>, track: OnlineTrack) -> Result<(), String> {
-    engine.enqueue_online_tracks(&[track]).map_err(|e| e.to_string())
+async fn export_playlist_csv(id: String) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let dir = default_data_dir();
+        let _guard = storage::LIBRARY_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let store = load_library_store(&dir);
+        let Some(pl) = store.playlists.iter().find(|p| p.id == id) else {
+            return Err("Playlist not found".to_string());
+        };
+        write_playlist_csv(&dir, pl)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn import_playlist_csv(name: String, csv_text: String) -> Result<UserPlaylist, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut tracks = Vec::new();
+        for (idx, line) in csv_text.lines().enumerate() {
+            let trimmed = line.trim();
+            if trimmed.is_empty() {
+                continue;
+            }
+            let cols = parse_csv_line(trimmed);
+            if idx == 0 && cols.first().map(|s| s.eq_ignore_ascii_case("title")).unwrap_or(false) {
+                continue;
+            }
+            let title = cols.first().cloned().unwrap_or_default();
+            let artist = cols.get(1).cloned().unwrap_or_else(|| "Unknown Artist".to_string());
+            let album = cols.get(2).cloned().filter(|s| !s.is_empty());
+            let duration_ms = cols.get(3).and_then(|s| s.parse::<u64>().ok()).unwrap_or(0);
+            let url = cols.get(4).cloned().unwrap_or_default();
+            let thumb = cols.get(5).cloned().filter(|s| !s.is_empty());
+            if title.is_empty() || url.is_empty() {
+                continue;
+            }
+            let vid = extract_youtube_video_id(&url).unwrap_or_else(|| url.clone());
+            tracks.push(SavedTrack {
+                id: vid,
+                title,
+                artist,
+                album,
+                duration_ms,
+                thumbnail_url: thumb,
+                webpage_url: url,
+                source: "youtube".to_string(),
+            });
+        }
+        let dir = default_data_dir();
+        let _guard = storage::LIBRARY_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let mut store = load_library_store(&dir);
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
+        let pl = UserPlaylist {
+            id: format!("pl_{now}_{}", store.playlists.len() + 1),
+            name: if name.trim().is_empty() { "Imported CSV".to_string() } else { name.trim().to_string() },
+            created_at: now,
+            custom_cover: None,
+            storage_kind: Some("csv".to_string()),
+            tracks,
+        };
+        store.playlists.insert(0, pl.clone());
+        save_library_store(&dir, &store)?;
+        let _ = write_playlist_csv(&dir, &pl);
+        Ok(pl)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn enqueue_track(engine: State<'_, MusicEngine>, track: OnlineTrack) -> Result<(), String> {
+    let eng = engine.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        eng.enqueue_online_tracks(&[track]).map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
@@ -446,7 +492,6 @@ async fn sync_ytmusic_playlists(
                 std::thread::spawn(move || {
                     let dir = default_data_dir();
                     append_log(&dir, &format!("sync_ytmusic_playlists: scraped {} playlists", items.len()));
-                    let mut store = load_library_store(&dir);
                     let now = std::time::SystemTime::now()
                         .duration_since(std::time::UNIX_EPOCH)
                         .map(|d| d.as_secs())
@@ -454,32 +499,36 @@ async fn sync_ytmusic_playlists(
                     let mut changed = false;
                     // First add/update metadata immediately so UI shows all playlists fast
                     let mut to_resolve: Vec<(String, String)> = Vec::new();
-                    for (pl_title, pl_url, pl_cover) in items.into_iter().take(60) {
-                        let pl_id = format!("ytm_{}", sanitize_filename(&pl_title));
-                        if let Some(existing) = store.playlists.iter_mut().find(|p| p.id == pl_id || p.name.eq_ignore_ascii_case(&pl_title)) {
-                            if existing.custom_cover.is_none() && pl_cover.is_some() {
-                                existing.custom_cover = pl_cover.clone();
+                    {
+                        let _guard = storage::LIBRARY_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+                        let mut store = load_library_store(&dir);
+                        for (pl_title, pl_url, pl_cover) in items.into_iter().take(60) {
+                            let pl_id = format!("ytm_{}", sanitize_filename(&pl_title));
+                            if let Some(existing) = store.playlists.iter_mut().find(|p| p.id == pl_id || p.name.eq_ignore_ascii_case(&pl_title)) {
+                                if existing.custom_cover.is_none() && pl_cover.is_some() {
+                                    existing.custom_cover = pl_cover.clone();
+                                    changed = true;
+                                }
+                                if existing.tracks.is_empty() {
+                                    to_resolve.push((existing.id.clone(), pl_url));
+                                }
+                            } else {
+                                store.playlists.push(UserPlaylist {
+                                    id: pl_id.clone(),
+                                    name: pl_title,
+                                    created_at: now,
+                                    custom_cover: pl_cover,
+                                    storage_kind: Some("ytmusic".to_string()),
+                                    tracks: Vec::new(),
+                                });
+                                to_resolve.push((pl_id, pl_url));
                                 changed = true;
                             }
-                            if existing.tracks.is_empty() {
-                                to_resolve.push((existing.id.clone(), pl_url));
-                            }
-                        } else {
-                            store.playlists.push(UserPlaylist {
-                                id: pl_id.clone(),
-                                name: pl_title,
-                                created_at: now,
-                                custom_cover: pl_cover,
-                                storage_kind: Some("ytmusic".to_string()),
-                                tracks: Vec::new(),
-                            });
-                            to_resolve.push((pl_id, pl_url));
-                            changed = true;
                         }
-                    }
-                    if changed {
-                        let _ = save_library_store(&dir, &store);
-                        let _ = app_h.emit("velomusic://playlists-synced", ());
+                        if changed {
+                            let _ = save_library_store(&dir, &store);
+                            let _ = app_h.emit("velomusic://playlists-synced", ());
+                        }
                     }
                     // Resolve missing tracks in parallel chunks of 4
                     for chunk in to_resolve.chunks(4) {
@@ -512,6 +561,8 @@ async fn sync_ytmusic_playlists(
                                 .collect();
                             handles.into_iter().filter_map(|h| h.join().ok()).collect()
                         });
+                        let _guard = storage::LIBRARY_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+                        let mut store = load_library_store(&dir);
                         let mut updated_any = false;
                         for (pid, saved) in results {
                             if !saved.is_empty() {
@@ -650,19 +701,22 @@ async fn sync_ytmusic_liked(app: tauri::AppHandle) -> Result<(), String> {
                     let dir = default_data_dir();
                     append_log(&dir, &format!("sync_ytmusic_liked: scraped {} liked tracks", yt_liked.len()));
                     if !yt_liked.is_empty() {
-                        let mut store = load_library_store(&dir);
-                        let mut merged: Vec<SavedTrack> = yt_liked;
-                        for local_tr in store.liked.into_iter() {
-                            let dup = merged.iter().any(|m| {
-                                (!m.id.is_empty() && m.id == local_tr.id)
-                                    || m.webpage_url == local_tr.webpage_url
-                            });
-                            if !dup {
-                                merged.push(local_tr);
+                        {
+                            let _guard = storage::LIBRARY_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+                            let mut store = load_library_store(&dir);
+                            let mut merged: Vec<SavedTrack> = yt_liked;
+                            for local_tr in store.liked.into_iter() {
+                                let dup = merged.iter().any(|m| {
+                                    (!m.id.is_empty() && m.id == local_tr.id)
+                                        || m.webpage_url == local_tr.webpage_url
+                                });
+                                if !dup {
+                                    merged.push(local_tr);
+                                }
                             }
+                            store.liked = merged;
+                            let _ = save_library_store(&dir, &store);
                         }
-                        store.liked = merged;
-                        let _ = save_library_store(&dir, &store);
                         let _ = app_h.emit("velomusic://liked-synced", ());
                         let _ = app_h.emit("velomusic://playlists-synced", ());
                     }
@@ -675,94 +729,118 @@ async fn sync_ytmusic_liked(app: tauri::AppHandle) -> Result<(), String> {
 }
 
 #[tauri::command]
-fn enrich_saved_track_meta(
+async fn enrich_saved_track_meta(
     title: String,
     artist: String,
     album: Option<String>,
     duration_ms: u64,
 ) {
-    let dir = default_data_dir();
-    let mut store = load_library_store(&dir);
-    let mut changed = false;
-    let update_vec = |list: &mut Vec<SavedTrack>, ch: &mut bool| {
-        for t in list.iter_mut() {
-            if t.title.eq_ignore_ascii_case(&title) && t.artist.eq_ignore_ascii_case(&artist) {
-                if t.duration_ms == 0 && duration_ms > 0 {
-                    t.duration_ms = duration_ms;
-                    *ch = true;
-                }
-                if t.album.as_deref().unwrap_or("").is_empty() {
-                    if let Some(ref al) = album {
-                        if !al.trim().is_empty() {
-                            t.album = Some(al.clone());
-                            *ch = true;
+    let _ = tauri::async_runtime::spawn_blocking(move || {
+        let dir = default_data_dir();
+        let _guard = storage::LIBRARY_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let mut store = load_library_store(&dir);
+        let mut changed = false;
+        let update_vec = |list: &mut Vec<SavedTrack>, ch: &mut bool| {
+            for t in list.iter_mut() {
+                if t.title.eq_ignore_ascii_case(&title) && t.artist.eq_ignore_ascii_case(&artist) {
+                    if t.duration_ms == 0 && duration_ms > 0 {
+                        t.duration_ms = duration_ms;
+                        *ch = true;
+                    }
+                    if t.album.as_deref().unwrap_or("").is_empty() {
+                        if let Some(ref al) = album {
+                            if !al.trim().is_empty() {
+                                t.album = Some(al.clone());
+                                *ch = true;
+                            }
                         }
                     }
                 }
             }
+        };
+        update_vec(&mut store.recent, &mut changed);
+        update_vec(&mut store.liked, &mut changed);
+        for pl in &mut store.playlists {
+            update_vec(&mut pl.tracks, &mut changed);
         }
-    };
-    update_vec(&mut store.recent, &mut changed);
-    update_vec(&mut store.liked, &mut changed);
-    for pl in &mut store.playlists {
-        update_vec(&mut pl.tracks, &mut changed);
-    }
-    if changed {
-        let _ = save_library_store(&dir, &store);
-    }
+        if changed {
+            let _ = save_library_store(&dir, &store);
+        }
+    })
+    .await;
 }
 
 #[tauri::command]
-fn rename_playlist(id: String, name: String) -> Result<(), String> {
-    let trimmed = name.trim();
-    if trimmed.is_empty() {
-        return Err("Playlist name cannot be empty".to_string());
-    }
-    let dir = default_data_dir();
-    let mut store = load_library_store(&dir);
-    let Some(pl) = store.playlists.iter_mut().find(|p| p.id == id) else {
-        return Err("Playlist not found".to_string());
-    };
-    pl.name = trimmed.to_string();
-    save_library_store(&dir, &store)
+async fn rename_playlist(id: String, name: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let trimmed = name.trim();
+        if trimmed.is_empty() {
+            return Err("Playlist name cannot be empty".to_string());
+        }
+        let dir = default_data_dir();
+        let _guard = storage::LIBRARY_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let mut store = load_library_store(&dir);
+        let Some(pl) = store.playlists.iter_mut().find(|p| p.id == id) else {
+            return Err("Playlist not found".to_string());
+        };
+        pl.name = trimmed.to_string();
+        save_library_store(&dir, &store)
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
-fn delete_playlist(id: String) -> Result<(), String> {
-    let dir = default_data_dir();
-    let mut store = load_library_store(&dir);
-    store.playlists.retain(|p| p.id != id);
-    save_library_store(&dir, &store)
+async fn delete_playlist(id: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let dir = default_data_dir();
+        let _guard = storage::LIBRARY_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let mut store = load_library_store(&dir);
+        store.playlists.retain(|p| p.id != id);
+        save_library_store(&dir, &store)
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
-fn add_track_to_playlist(playlist_id: String, track: SavedTrack) -> Result<(), String> {
-    let dir = default_data_dir();
-    let mut store = load_library_store(&dir);
-    let Some(pl) = store.playlists.iter_mut().find(|p| p.id == playlist_id) else {
-        return Err("Playlist not found".to_string());
-    };
-    if !pl
-        .tracks
-        .iter()
-        .any(|t| t.webpage_url == track.webpage_url || (!track.id.is_empty() && t.id == track.id))
-    {
-        pl.tracks.push(track);
-        save_library_store(&dir, &store)?;
-    }
-    Ok(())
+async fn add_track_to_playlist(playlist_id: String, track: SavedTrack) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let dir = default_data_dir();
+        let _guard = storage::LIBRARY_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let mut store = load_library_store(&dir);
+        let Some(pl) = store.playlists.iter_mut().find(|p| p.id == playlist_id) else {
+            return Err("Playlist not found".to_string());
+        };
+        if !pl
+            .tracks
+            .iter()
+            .any(|t| t.webpage_url == track.webpage_url || (!track.id.is_empty() && t.id == track.id))
+        {
+            pl.tracks.push(track);
+            save_library_store(&dir, &store)?;
+        }
+        Ok(())
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
-fn remove_track_from_playlist(playlist_id: String, track_id: String) -> Result<(), String> {
-    let dir = default_data_dir();
-    let mut store = load_library_store(&dir);
-    let Some(pl) = store.playlists.iter_mut().find(|p| p.id == playlist_id) else {
-        return Err("Playlist not found".to_string());
-    };
-    pl.tracks
-        .retain(|t| t.id != track_id && t.webpage_url != track_id);
-    save_library_store(&dir, &store)
+async fn remove_track_from_playlist(playlist_id: String, track_id: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let dir = default_data_dir();
+        let _guard = storage::LIBRARY_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let mut store = load_library_store(&dir);
+        let Some(pl) = store.playlists.iter_mut().find(|p| p.id == playlist_id) else {
+            return Err("Playlist not found".to_string());
+        };
+        pl.tracks
+            .retain(|t| t.id != track_id && t.webpage_url != track_id);
+        save_library_store(&dir, &store)
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -1551,8 +1629,10 @@ fn home_feed_extract_script() -> &'static str {
 }
 
 #[tauri::command]
-fn get_home_feed() -> Vec<HomeFeedShelf> {
-    load_cached_home_feed(&default_data_dir())
+async fn get_home_feed() -> Vec<HomeFeedShelf> {
+    tauri::async_runtime::spawn_blocking(|| load_cached_home_feed(&default_data_dir()))
+        .await
+        .unwrap_or_default()
 }
 
 #[tauri::command]
@@ -1774,8 +1854,11 @@ fn get_queue(engine: State<'_, MusicEngine>) -> QueueSnapshot {
 }
 
 #[tauri::command]
-fn play_queue_index(engine: State<'_, MusicEngine>, index: usize) -> Result<(), String> {
-    engine.play_queue_index(index).map_err(|e| e.to_string())
+async fn play_queue_index(engine: State<'_, MusicEngine>, index: usize) -> Result<(), String> {
+    let eng = engine.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || eng.play_queue_index(index).map_err(|e| e.to_string()))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
@@ -2204,38 +2287,67 @@ fn get_snapshot(engine: State<'_, MusicEngine>) -> PlaybackSnapshot {
 }
 
 #[tauri::command]
-fn toggle_pause(engine: State<'_, MusicEngine>) -> Result<(), String> {
-    engine.toggle_pause().map_err(|e| e.to_string())
+async fn toggle_pause(engine: State<'_, MusicEngine>) -> Result<(), String> {
+    let eng = engine.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || eng.toggle_pause().map_err(|e| e.to_string()))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
-fn next_track(engine: State<'_, MusicEngine>) -> Result<(), String> {
-    engine.next().map_err(|e| e.to_string())
+async fn next_track(engine: State<'_, MusicEngine>) -> Result<(), String> {
+    let eng = engine.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || eng.next().map_err(|e| e.to_string()))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
-fn prev_track(engine: State<'_, MusicEngine>) -> Result<(), String> {
-    engine.previous().map_err(|e| e.to_string())
+async fn prev_track(engine: State<'_, MusicEngine>) -> Result<(), String> {
+    let eng = engine.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || eng.previous().map_err(|e| e.to_string()))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
-fn seek_to(engine: State<'_, MusicEngine>, secs: f64) -> Result<(), String> {
-    engine.seek_absolute(secs).map_err(|e| e.to_string())
+async fn seek_to(engine: State<'_, MusicEngine>, secs: f64) -> Result<(), String> {
+    let eng = engine.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || eng.seek_absolute(secs).map_err(|e| e.to_string()))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+static VOLUME_SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+#[tauri::command]
+async fn set_volume(engine: State<'_, MusicEngine>, volume: f64) -> Result<(), String> {
+    let seq = VOLUME_SEQ.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1;
+    let eng = engine.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        if VOLUME_SEQ.load(std::sync::atomic::Ordering::SeqCst) != seq {
+            return Ok(());
+        }
+        eng.set_volume(volume).map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
-fn set_volume(engine: State<'_, MusicEngine>, volume: f64) -> Result<(), String> {
-    engine.set_volume(volume).map_err(|e| e.to_string())
+async fn toggle_mute(engine: State<'_, MusicEngine>) -> Result<bool, String> {
+    let eng = engine.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || eng.toggle_mute().map_err(|e| e.to_string()))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
-fn toggle_mute(engine: State<'_, MusicEngine>) -> Result<bool, String> {
-    engine.toggle_mute().map_err(|e| e.to_string())
-}
-
-#[tauri::command]
-fn set_repeat(engine: State<'_, MusicEngine>, mode: RepeatMode) -> Result<(), String> {
-    engine.set_repeat(mode).map_err(|e| e.to_string())
+async fn set_repeat(engine: State<'_, MusicEngine>, mode: RepeatMode) -> Result<(), String> {
+    let eng = engine.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || eng.set_repeat(mode).map_err(|e| e.to_string()))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -2252,8 +2364,11 @@ fn set_autoplay(enabled: bool) {
 }
 
 #[tauri::command]
-fn set_shuffle(engine: State<'_, MusicEngine>, enabled: bool) -> Result<(), String> {
-    engine.set_shuffle(enabled).map_err(|e| e.to_string())
+async fn set_shuffle(engine: State<'_, MusicEngine>, enabled: bool) -> Result<(), String> {
+    let eng = engine.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || eng.set_shuffle(enabled).map_err(|e| e.to_string()))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 fn main() {
