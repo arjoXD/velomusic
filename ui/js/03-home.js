@@ -234,7 +234,7 @@
     }
   }
 
-  function renderHomeFeed(shelves) {
+  function renderHomeFeed(shelves, { saveCache = true } = {}) {
     if (!homeFeedContainer) return;
     homeFeedContainer.innerHTML = "";
     if (!Array.isArray(shelves) || shelves.length === 0) {
@@ -247,6 +247,11 @@
     }
 
     cachedHomeShelves = shelves;
+    if (saveCache) {
+      try {
+        localStorage.setItem("velomusic.cachedHomeFeed", JSON.stringify(shelves));
+      } catch (_) {}
+    }
     renderHeroMix(shelves);
     prefetchLikelyTracks(
       shelves.flatMap((s) => (s.items || []).filter((it) => it.kind === "song" && it.video_id)),
@@ -407,7 +412,7 @@
             },
           ];
           const prevCache = cachedHomeShelves;
-          renderHomeFeed(moodShelf);
+          renderHomeFeed(moodShelf, { saveCache: false });
           cachedHomeShelves = prevCache;
         }
       } catch (_) {}
@@ -417,18 +422,44 @@
   function ensureHomeFeedLoaded() {
     if (homeFeedInitialized) return;
     homeFeedInitialized = true;
+    let renderedFromLocal = false;
+    try {
+      const raw = localStorage.getItem("velomusic.cachedHomeFeed");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          renderHomeFeed(parsed, { saveCache: false });
+          renderedFromLocal = true;
+        }
+      }
+    } catch (_) {}
+
     invoke("get_home_feed")
       .then((shelves) => {
         if (Array.isArray(shelves) && shelves.length > 0) {
-          renderHomeFeed(shelves);
+          if (!renderedFromLocal || shelves.length !== cachedHomeShelves.length) {
+            renderHomeFeed(shelves);
+          }
+          const lastSync = Number(localStorage.getItem("velomusic.lastHomeFeedSyncMs") || "0");
+          if (Date.now() - lastSync > 6 * 60 * 60 * 1000) {
+            setTimeout(() => invoke("refresh_home_feed").catch(() => {}), 4000);
+          }
+        } else {
+          invoke("refresh_home_feed").catch(() => {});
         }
       })
-      .catch(() => {});
-    invoke("refresh_home_feed").catch(() => {});
+      .catch(() => {
+        if (!renderedFromLocal) {
+          invoke("refresh_home_feed").catch(() => {});
+        }
+      });
   }
 
   listen("velomusic://home-feed", (event) => {
     if (Array.isArray(event.payload) && event.payload.length > 0) {
+      try {
+        localStorage.setItem("velomusic.lastHomeFeedSyncMs", String(Date.now()));
+      } catch (_) {}
       renderHomeFeed(event.payload);
     }
   });

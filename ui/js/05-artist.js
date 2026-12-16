@@ -362,10 +362,16 @@
     }
     refreshUserLibraryCache().catch(() => {});
     if (profile && profile.google_signed_in) {
-      setTimeout(() => {
-        invoke("sync_ytmusic_playlists").catch(() => {});
-        invoke("sync_ytmusic_liked").catch(() => {});
-      }, 400);
+      const lastLibSync = Number(localStorage.getItem("velomusic.lastLibrarySyncMs") || "0");
+      if (Date.now() - lastLibSync > 6 * 60 * 60 * 1000) {
+        setTimeout(async () => {
+          try {
+            await invoke("sync_ytmusic_playlists");
+            await invoke("sync_ytmusic_liked");
+            localStorage.setItem("velomusic.lastLibrarySyncMs", String(Date.now()));
+          } catch (_) {}
+        }, 8000);
+      }
     }
 
     if (profile && profile.onboarded) {

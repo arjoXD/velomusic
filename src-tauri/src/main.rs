@@ -1564,8 +1564,8 @@ async fn refresh_home_feed(app: tauri::AppHandle, force: Option<bool>) -> Result
             if let Ok(modified) = meta.modified() {
                 if let Ok(age) = modified.elapsed() {
                     let cached = load_cached_home_feed(&data_dir);
-                    if age.as_secs() < 900 && cached.len() >= 4 {
-                        append_log(&data_dir, "refresh_home_feed: using fresh cache (<15m)");
+                    if age.as_secs() < 21600 && cached.len() >= 4 {
+                        append_log(&data_dir, "refresh_home_feed: using fresh cache (<6h)");
                         return Ok(());
                     }
                 }

@@ -1,5 +1,20 @@
   // --- Playlists (Reworked), Likes, Recent & Song Context Menu ---
-  let userLibraryCache = { liked: [], recent: [], playlists: [] };
+  let userLibraryCache = (() => {
+    try {
+      const raw = localStorage.getItem("velomusic.cachedLibrary");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") {
+          return {
+            liked: Array.isArray(parsed.liked) ? parsed.liked : [],
+            recent: Array.isArray(parsed.recent) ? parsed.recent : [],
+            playlists: Array.isArray(parsed.playlists) ? parsed.playlists : [],
+          };
+        }
+      }
+    } catch (_) {}
+    return { liked: [], recent: [], playlists: [] };
+  })();
   let activePlaylistId = null;
   let playlistFilterText = "";
   let activeAlbumData = null;
@@ -178,7 +193,12 @@
   async function refreshUserLibraryCache() {
     try {
       const store = await invoke("get_user_library");
-      if (store) userLibraryCache = store;
+      if (store) {
+        userLibraryCache = store;
+        try {
+          localStorage.setItem("velomusic.cachedLibrary", JSON.stringify(store));
+        } catch (_) {}
+      }
       syncLikeButton();
       renderSidebarPinnedPlaylists();
     } catch (_) {}

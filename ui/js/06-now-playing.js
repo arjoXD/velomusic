@@ -431,59 +431,80 @@
         npCoverVideo.load();
       };
 
+      const applyArtworkResult = (art) => {
+        if (artworkTrackKey !== key || !art) return;
+        if (art.static_url) {
+          currentArtworkStatic = art.static_url;
+          npCoverImg.src = art.static_url;
+          npAmbientBg.src = art.static_url;
+          npCoverImg.classList.remove("hidden");
+          npCoverPlaceholder.classList.add("hidden");
+          npAmbientBg.classList.remove("hidden");
+          if (coverImg) {
+            coverImg.style.transform = "";
+            coverImg.src = art.static_url;
+            coverImg.classList.remove("hidden");
+            coverPlaceholder?.classList.add("hidden");
+          }
+        }
+        if (!npCoverVideo) return;
+        if (art.hls_url && typeof Hls !== "undefined" && Hls.isSupported()) {
+          const hls = new Hls({ enableWorker: true });
+          window.__veloHls = hls;
+          let hlsLoaded = false;
+          hls.loadSource(art.hls_url);
+          hls.attachMedia(npCoverVideo);
+          hls.on(Hls.Events.MANIFEST_PARSED, () => {
+            if (artworkTrackKey !== key) return;
+            hlsLoaded = true;
+            npCoverVideo.classList.remove("hidden");
+            requestAnimationFrame(() => npCoverVideo.classList.add("ready"));
+            if (state.status === "Paused" || state.status === "Stopped") {
+              npCoverVideo.pause();
+            } else {
+              npCoverVideo.play().catch(() => {});
+            }
+          });
+          hls.on(Hls.Events.ERROR, (_, data) => {
+            if (data?.fatal && !hlsLoaded) {
+              try {
+                hls.destroy();
+              } catch (_) {}
+              if (window.__veloHls === hls) window.__veloHls = null;
+              playDirectMp4(art.video_url);
+            }
+          });
+        } else if (art.video_url) {
+          playDirectMp4(art.video_url);
+        }
+      };
+
+      let cachedArt = null;
+      try {
+        const artMap = JSON.parse(localStorage.getItem("velomusic.artworkCache") || "{}");
+        if (artMap && artMap[key]) cachedArt = artMap[key];
+      } catch (_) {}
+
       if (localStorage.getItem("velomusic.animCovers") === "0") {
         // Animated covers disabled in Settings
+      } else if (cachedArt) {
+        applyArtworkResult(cachedArt);
       } else invoke("get_animated_artwork", {
         title: item.title,
         artist: item.artist || "",
         album: item.album || null,
       })
         .then((art) => {
-          if (artworkTrackKey !== key || !art) return;
-          if (art.static_url) {
-            currentArtworkStatic = art.static_url;
-            npCoverImg.src = art.static_url;
-            npAmbientBg.src = art.static_url;
-            npCoverImg.classList.remove("hidden");
-            npCoverPlaceholder.classList.add("hidden");
-            npAmbientBg.classList.remove("hidden");
-            if (coverImg) {
-              coverImg.style.transform = "";
-              coverImg.src = art.static_url;
-              coverImg.classList.remove("hidden");
-              coverPlaceholder?.classList.add("hidden");
-            }
+          if (art && (art.static_url || art.hls_url || art.video_url)) {
+            try {
+              const artMap = JSON.parse(localStorage.getItem("velomusic.artworkCache") || "{}");
+              artMap[key] = art;
+              const keys = Object.keys(artMap);
+              if (keys.length > 60) delete artMap[keys[0]];
+              localStorage.setItem("velomusic.artworkCache", JSON.stringify(artMap));
+            } catch (_) {}
           }
-          if (!npCoverVideo) return;
-          if (art.hls_url && typeof Hls !== "undefined" && Hls.isSupported()) {
-            const hls = new Hls({ enableWorker: true });
-            window.__veloHls = hls;
-            let hlsLoaded = false;
-            hls.loadSource(art.hls_url);
-            hls.attachMedia(npCoverVideo);
-            hls.on(Hls.Events.MANIFEST_PARSED, () => {
-              if (artworkTrackKey !== key) return;
-              hlsLoaded = true;
-              npCoverVideo.classList.remove("hidden");
-              requestAnimationFrame(() => npCoverVideo.classList.add("ready"));
-              if (state.status === "Paused" || state.status === "Stopped") {
-                npCoverVideo.pause();
-              } else {
-                npCoverVideo.play().catch(() => {});
-              }
-            });
-            hls.on(Hls.Events.ERROR, (_, data) => {
-              if (data?.fatal && !hlsLoaded) {
-                try {
-                  hls.destroy();
-                } catch (_) {}
-                if (window.__veloHls === hls) window.__veloHls = null;
-                playDirectMp4(art.video_url);
-              }
-            });
-          } else if (art.video_url) {
-            playDirectMp4(art.video_url);
-          }
+          applyArtworkResult(art);
         })
         .catch(() => {});
     }
@@ -502,6 +523,15 @@
           ? item.duration_ms / 1000
           : null;
     lyricsFetchedWithDur = dur !== null;
+    try {
+      const lyrMap = JSON.parse(localStorage.getItem("velomusic.lyricsCache") || "{}");
+      if (lyrMap && lyrMap[key]) {
+        currentLyrics = lyrMap[key];
+        renderLyricsContent(currentLyrics);
+        return;
+      }
+    } catch (_) {}
+
     const videoId = extractVideoIdFromSource(item);
     try {
       const res = await invoke("get_lyrics", {
@@ -511,6 +541,15 @@
         videoId,
       });
       if (lyricsTrackKey !== key) return;
+      if (res) {
+        try {
+          const lyrMap = JSON.parse(localStorage.getItem("velomusic.lyricsCache") || "{}");
+          lyrMap[key] = res;
+          const keys = Object.keys(lyrMap);
+          if (keys.length > 50) delete lyrMap[keys[0]];
+          localStorage.setItem("velomusic.lyricsCache", JSON.stringify(lyrMap));
+        } catch (_) {}
+      }
       currentLyrics = res;
       renderLyricsContent(res);
     } catch (_) {
