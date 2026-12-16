@@ -54,6 +54,41 @@
   });
   syncMaximizedIcon();
 
+  // Pre-blurred, downscaled (320px) canvas helper to avoid live GPU blur
+  window.__veloRenderBlurredBg = function renderBlurredBg(canvas, src, opts = {}, onReady) {
+    if (!canvas || !src) return;
+    const blurPx = Number(opts.blurPx ?? 36);
+    const saturate = Number(opts.saturate ?? 1.4);
+    const brightness = Number(opts.brightness ?? 0.55);
+    const renderKey = `${src}|${blurPx}|${saturate}|${brightness}`;
+    if (canvas.dataset.veloBlurKey === renderKey) {
+      if (typeof onReady === "function") onReady();
+      return;
+    }
+    canvas.dataset.veloBlurKey = renderKey;
+    const img = new Image();
+    img.decoding = "async";
+    img.onload = () => {
+      if (canvas.dataset.veloBlurKey !== renderKey) return;
+      const nw = img.naturalWidth || 320;
+      const nh = img.naturalHeight || 320;
+      const w = 320;
+      const h = Math.max(180, Math.min(320, Math.round((w * nh) / nw)));
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      const scaledBlur = Math.max(4, Math.round(blurPx * 0.28));
+      const pad = scaledBlur * 2;
+      ctx.clearRect(0, 0, w, h);
+      ctx.filter = `blur(${scaledBlur}px) saturate(${saturate}) brightness(${brightness})`;
+      ctx.drawImage(img, -pad, -pad, w + pad * 2, h + pad * 2);
+      ctx.filter = "none";
+      if (typeof onReady === "function") onReady();
+    };
+    img.src = src;
+  };
+
   // --- Player Bar elements ---
   const coverImg = document.getElementById("player-cover-img");
   const coverPlaceholder = document.getElementById("player-cover-placeholder");

@@ -43,8 +43,7 @@
   padding: 0 12px 0 13px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(20, 20, 25, 0.55);
-  backdrop-filter: blur(12px);
+  background: rgba(22, 22, 28, 0.92);
   color: #b4b4c0;
   font-size: 13px;
   font-weight: 500;
@@ -124,10 +123,8 @@
   gap: 22px;
   padding: 20px 22px;
   border-radius: 18px;
-  background: rgba(16, 16, 20, 0.56);
+  background: rgba(18, 18, 24, 0.92);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
   box-shadow: 0 18px 46px rgba(0, 0, 0, 0.42);
 }
 
@@ -580,13 +577,11 @@
   justify-content: center;
   padding: 24px;
   background: rgba(0, 0, 0, 0);
-  backdrop-filter: blur(14px) saturate(1.1);
-  -webkit-backdrop-filter: blur(14px) saturate(1.1);
   transition: background-color 0.24s ease, opacity 0.24s ease;
 }
 
 .spotlight-overlay.open {
-  background: rgba(0, 0, 0, 0.56);
+  background: rgba(0, 0, 0, 0.78);
 }
 
 .spotlight-box {

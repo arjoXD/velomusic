@@ -485,7 +485,6 @@ body {
   width: calc(100% + 200px);
   height: calc(100% + 200px);
   object-fit: cover;
-  filter: blur(34px) saturate(1.2) brightness(0.6);
   opacity: 0;
   transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1);
 }

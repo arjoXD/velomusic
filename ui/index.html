@@ -128,8 +128,8 @@
       <main class="canvas">
       <!-- Blurred desktop wallpaper / artist pfp + vignette -->
       <div id="wallpaper-layer" class="wallpaper-layer hidden" aria-hidden="true">
-        <img id="wallpaper-bg" class="wallpaper-bg" alt="" />
-        <img id="artist-bg-img" class="wallpaper-bg artist-bg hidden" alt="" />
+        <canvas id="wallpaper-bg" class="wallpaper-bg" aria-hidden="true"></canvas>
+        <canvas id="artist-bg-img" class="wallpaper-bg artist-bg hidden" aria-hidden="true"></canvas>
         <div class="wallpaper-vignette"></div>
       </div>
 
@@ -1156,7 +1156,7 @@
       <!-- Now Playing View (Big Cover + Word-by-Word Synced Lyrics / Queue + Fullscreen) -->
       <section id="now-playing-view" class="now-playing-view hidden" aria-label="Now Playing">
         <div class="np-ambient-layer" aria-hidden="true">
-          <img id="np-ambient-bg" class="np-ambient-bg hidden" alt="" />
+          <canvas id="np-ambient-bg" class="np-ambient-bg hidden" aria-hidden="true"></canvas>
           <div class="np-ambient-scrim"></div>
         </div>
 

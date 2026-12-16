@@ -241,9 +241,11 @@
         npCoverImg.classList.remove("hidden");
         npCoverPlaceholder.classList.add("hidden");
         const ambientSrc = rawThumb || thumb;
-        if (npAmbientBg.src !== ambientSrc) {
-          npAmbientBg.src = ambientSrc;
-        }
+        window.__veloRenderBlurredBg?.(npAmbientBg, ambientSrc, {
+          blurPx: 36,
+          saturate: 1.6,
+          brightness: 0.45,
+        });
         npAmbientBg.classList.remove("hidden");
       } else {
         npCoverImg.classList.add("hidden");
@@ -436,7 +438,11 @@
         if (art.static_url) {
           currentArtworkStatic = art.static_url;
           npCoverImg.src = art.static_url;
-          npAmbientBg.src = art.static_url;
+          window.__veloRenderBlurredBg?.(npAmbientBg, art.static_url, {
+            blurPx: 36,
+            saturate: 1.6,
+            brightness: 0.45,
+          });
           npCoverImg.classList.remove("hidden");
           npCoverPlaceholder.classList.add("hidden");
           npAmbientBg.classList.remove("hidden");

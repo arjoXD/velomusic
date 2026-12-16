@@ -261,17 +261,24 @@
     const bgMode = localStorage.getItem("velomusic.bgMode") || "wallpaper";
     document.body.classList.toggle("bg-pure-dark", bgMode === "dark");
     if (wallpaperBg) {
-      if (bgMode === "ambient" && state.currentItem?.thumbnail_url) {
-        wallpaperLayer?.classList.remove("hidden");
-        wallpaperBg.src = state.currentItem.thumbnail_url;
-        wallpaperBg.classList.add("loaded");
-      } else if (bgMode === "wallpaper" && wallpaperDataUrl && wallpaperBg.src !== wallpaperDataUrl) {
-        wallpaperBg.src = wallpaperDataUrl;
-      }
       const blurPx = Number(localStorage.getItem("velomusic.bgBlur") || "68");
       const bright = Number(localStorage.getItem("velomusic.bgBright") || "60") / 100;
       const sat = Number(localStorage.getItem("velomusic.bgSat") || "120") / 100;
-      wallpaperBg.style.filter = `blur(${blurPx}px) saturate(${sat}) brightness(${bright})`;
+      let bgSrc = null;
+      if (bgMode === "ambient" && state.currentItem?.thumbnail_url) {
+        wallpaperLayer?.classList.remove("hidden");
+        bgSrc = state.currentItem.thumbnail_url;
+      } else if (bgMode === "wallpaper" && wallpaperDataUrl) {
+        bgSrc = wallpaperDataUrl;
+      }
+      if (bgSrc) {
+        window.__veloRenderBlurredBg?.(
+          wallpaperBg,
+          bgSrc,
+          { blurPx, saturate: sat, brightness: bright },
+          () => wallpaperBg.classList.add("loaded"),
+        );
+      }
     }
   }
 

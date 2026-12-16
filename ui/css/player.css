@@ -284,7 +284,7 @@
 }
 
 .now-playing-view.fullscreen .np-ambient-bg {
-  filter: blur(40px) saturate(1.7) brightness(0.42);
+  opacity: 0.92;
 }
 
 .now-playing-view.fullscreen .np-topbar {
@@ -326,7 +326,6 @@
   width: calc(100% + 200px);
   height: calc(100% + 200px);
   object-fit: cover;
-  filter: blur(36px) saturate(1.6) brightness(0.45);
   transition: opacity 0.45s ease;
 }
 
@@ -1003,7 +1002,6 @@
 /* --- Artist Blurred Background Override --- */
 .wallpaper-bg.artist-bg {
   z-index: 1;
-  filter: blur(36px) saturate(1.45) brightness(0.54);
   opacity: 0;
   transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }

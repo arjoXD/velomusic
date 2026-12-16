@@ -65,11 +65,12 @@
     if (url) {
       wallpaperLayer?.classList.remove("hidden");
       artistBgImg.classList.remove("hidden");
-      artistBgImg.onload = () => artistBgImg.classList.add("loaded");
-      artistBgImg.src = url;
-      if (artistBgImg.complete) {
-        artistBgImg.classList.add("loaded");
-      }
+      window.__veloRenderBlurredBg?.(
+        artistBgImg,
+        url,
+        { blurPx: 36, saturate: 1.45, brightness: 0.54 },
+        () => artistBgImg.classList.add("loaded"),
+      );
     } else {
       artistBgImg.classList.remove("loaded");
       artistBgImg.classList.add("hidden");
