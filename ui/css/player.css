@@ -611,7 +611,9 @@
 
 .np-right-col {
   height: 100%;
+  width: 100%;
   min-height: 0;
+  justify-self: end;
   padding-right: 12px;
   display: flex;
   flex-direction: column;
@@ -823,6 +825,7 @@
   padding: 40px 12px;
   font-size: 15px;
   color: rgba(255, 255, 255, 0.55);
+  text-align: right;
 }
 
 /* --- Now Playing Queue List --- */
