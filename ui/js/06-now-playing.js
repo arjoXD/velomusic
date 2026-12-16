@@ -188,6 +188,24 @@
     else openNowPlaying("queue");
   });
 
+  document.getElementById("btn-np-radio")?.addEventListener("click", () => {
+    const item = state.currentItem;
+    if (!item) return;
+    const vid = extractVideoIdFromSource(item);
+    invoke("play_song_with_radio", {
+      track: {
+        id: vid || item.title,
+        title: item.title || "Unknown",
+        artist: item.artist || "Unknown Artist",
+        album: item.album || null,
+        duration_ms: Math.round((state.durationSecs || 0) * 1000),
+        webpage_url: item.source_url || (vid ? `https://music.youtube.com/watch?v=${vid}` : ""),
+        thumbnail_url: item.thumbnail_url || null,
+        source: "YouTube Music",
+      },
+    }).catch(() => {});
+  });
+
   btnNpClose?.addEventListener("click", () => closeNowPlaying());
   btnNpFullscreen?.addEventListener("click", () => {
     if (typeof window.__veloToggleStageFullscreen === "function") {

@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod discord_rpc;
+mod radio;
 mod scrobbler;
 mod stats;
 mod storage;
@@ -265,6 +266,7 @@ async fn toggle_like_track(app: tauri::AppHandle, track: SavedTrack) -> Result<b
                 });
             }
         }
+        radio::record_like(&dir, &track.artist, now_liked);
         Ok(now_liked)
     })
     .await
@@ -2276,6 +2278,64 @@ fn set_mini_player(
     Ok(())
 }
 
+fn build_smart_radio_for_seed(
+    eng: &MusicEngine,
+    seed_id: &str,
+    seed_title: &str,
+    seed_artist: &str,
+    extra_exclude: &std::collections::HashSet<String>,
+) -> Vec<OnlineTrack> {
+    let mut candidates = Vec::new();
+    if !seed_id.is_empty() {
+        let radio_url = format!("https://music.youtube.com/watch?v={seed_id}&list=RDAMVM{seed_id}");
+        if let Ok(mix) = eng.resolve_online_url(&radio_url, 18) {
+            candidates.extend(mix);
+        }
+    }
+    if !seed_artist.trim().is_empty() {
+        let q = format!("{} similar artists mix", seed_artist.trim());
+        if let Ok(sim) = eng.search_online(&q, SearchSource::YouTube, 8) {
+            candidates.extend(sim);
+        }
+    } else if !seed_title.trim().is_empty() {
+        if let Ok(sim) = eng.search_online(seed_title.trim(), SearchSource::YouTube, 8) {
+            candidates.extend(sim);
+        }
+    }
+
+    let dir = default_data_dir();
+    let (mut recent_ids, liked_ids) = {
+        let _guard = storage::LIBRARY_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let store = load_library_store(&dir);
+        let rec: std::collections::HashSet<String> = store
+            .recent
+            .iter()
+            .flat_map(|t| [t.id.clone(), t.webpage_url.clone()])
+            .filter(|s| !s.is_empty())
+            .collect();
+        let lik: std::collections::HashSet<String> = store
+            .liked
+            .iter()
+            .flat_map(|t| [t.id.clone(), t.webpage_url.clone()])
+            .filter(|s| !s.is_empty())
+            .collect();
+        (rec, lik)
+    };
+    for ex in extra_exclude {
+        recent_ids.insert(ex.clone());
+    }
+    let taste = radio::load_radio_taste(&dir);
+    radio::rank_smart_radio(
+        seed_id,
+        seed_artist,
+        candidates,
+        &recent_ids,
+        &liked_ids,
+        &taste,
+        18,
+    )
+}
+
 #[tauri::command]
 async fn play_song_with_radio(
     engine: State<'_, MusicEngine>,
@@ -2293,25 +2353,27 @@ async fn play_song_with_radio(
     .await
     .map_err(|e| e.to_string())??;
 
-    if !video_id.is_empty() {
+    let seed_title = track.title.clone();
+    let seed_artist = track.artist.clone();
+    if !video_id.is_empty() || !seed_title.is_empty() {
         let eng_radio = engine.inner().clone();
         std::thread::spawn(move || {
-            let radio_url =
-                format!("https://music.youtube.com/watch?v={video_id}&list=RDAMVM{video_id}");
-            if let Ok(radio_tracks) = eng_radio.resolve_online_url(&radio_url, 15) {
-                let filtered: Vec<OnlineTrack> = radio_tracks
-                    .into_iter()
-                    .filter(|t| t.id != video_id)
-                    .collect();
-                if !filtered.is_empty()
-                    && RADIO_GEN.load(std::sync::atomic::Ordering::SeqCst) == my_radio_gen
-                {
-                    let _ = eng_radio.enqueue_online_tracks(&filtered);
-                    append_log(
-                        &default_data_dir(),
-                        &format!("play_song_with_radio: queued {} radio tracks after {video_id}", filtered.len()),
-                    );
-                }
+            let extra = std::collections::HashSet::new();
+            let filtered = build_smart_radio_for_seed(
+                &eng_radio,
+                &video_id,
+                &seed_title,
+                &seed_artist,
+                &extra,
+            );
+            if !filtered.is_empty()
+                && RADIO_GEN.load(std::sync::atomic::Ordering::SeqCst) == my_radio_gen
+            {
+                let _ = eng_radio.enqueue_online_tracks(&filtered);
+                append_log(
+                    &default_data_dir(),
+                    &format!("play_song_with_radio: queued {} smart radio tracks after {video_id}", filtered.len()),
+                );
             }
         });
     }
@@ -2408,9 +2470,20 @@ async fn toggle_pause(engine: State<'_, MusicEngine>) -> Result<(), String> {
 #[tauri::command]
 async fn next_track(engine: State<'_, MusicEngine>) -> Result<(), String> {
     let eng = engine.inner().clone();
-    tauri::async_runtime::spawn_blocking(move || eng.next().map_err(|e| e.to_string()))
-        .await
-        .map_err(|e| e.to_string())?
+    tauri::async_runtime::spawn_blocking(move || {
+        let snap = eng.snapshot();
+        if let Some(ref item) = snap.current_item {
+            let tid = item
+                .source
+                .url()
+                .and_then(extract_youtube_video_id)
+                .unwrap_or_else(|| item.source.url().unwrap_or("").to_string());
+            radio::record_skip(&default_data_dir(), &tid, &item.artist, snap.position_secs);
+        }
+        eng.next().map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
@@ -2770,6 +2843,8 @@ fn main() {
                                 if let Some(video_id) = extract_youtube_video_id(url) {
                                     let app_h = handle.clone();
                                     let eng = engine_for_events.clone();
+                                    let seed_title = item.title.clone();
+                                    let seed_artist = item.artist.clone();
                                     std::thread::spawn(move || {
                                         std::thread::sleep(std::time::Duration::from_secs(2));
                                         let still_playing = eng
@@ -2785,24 +2860,20 @@ fn main() {
                                             let q = eng.queue_snapshot();
                                             let cur = q.current_index.unwrap_or(0);
                                             if cur + 2 >= q.items.len() {
-                                                let radio_url = format!(
-                                                    "https://music.youtube.com/watch?v={video_id}&list=RDAMVM{video_id}"
+                                                let existing_urls: std::collections::HashSet<String> = q
+                                                    .items
+                                                    .iter()
+                                                    .filter_map(|it| it.source.url().map(str::to_string))
+                                                    .collect();
+                                                let filtered = build_smart_radio_for_seed(
+                                                    &eng,
+                                                    &video_id,
+                                                    &seed_title,
+                                                    &seed_artist,
+                                                    &existing_urls,
                                                 );
-                                                if let Ok(radio_tracks) = eng.resolve_online_url(&radio_url, 15) {
-                                                    let existing_urls: std::collections::HashSet<String> = q
-                                                        .items
-                                                        .iter()
-                                                        .filter_map(|it| it.source.url().map(str::to_string))
-                                                        .collect();
-                                                    let filtered: Vec<OnlineTrack> = radio_tracks
-                                                        .into_iter()
-                                                        .filter(|t| {
-                                                            t.id != video_id && !existing_urls.contains(&t.webpage_url)
-                                                        })
-                                                        .collect();
-                                                    if !filtered.is_empty() {
-                                                        let _ = eng.enqueue_online_tracks(&filtered);
-                                                    }
+                                                if !filtered.is_empty() {
+                                                    let _ = eng.enqueue_online_tracks(&filtered);
                                                 }
                                             }
                                         }
