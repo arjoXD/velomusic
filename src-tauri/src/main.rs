@@ -2205,12 +2205,29 @@ async fn get_animated_artwork(
     .unwrap_or_default()
 }
 
+fn shutdown_app(app: &tauri::AppHandle) {
+    if let Some(main_win) = app.get_webview_window("main") {
+        let _ = main_win.hide();
+    }
+    if let Some(eng) = app.try_state::<MusicEngine>() {
+        save_last_session_snapshot(eng.inner());
+    }
+    discord_rpc::clear_presence();
+    for (_, win) in app.webview_windows() {
+        let _ = win.close();
+    }
+    let app_h = app.clone();
+    std::thread::spawn(move || {
+        app_h.exit(0);
+        std::thread::sleep(std::time::Duration::from_millis(150));
+        std::process::exit(0);
+    });
+}
+
 #[tauri::command]
 fn win_close(window: tauri::Window, app: tauri::AppHandle) {
     let _ = window.hide();
-    std::thread::spawn(move || {
-        app.exit(0);
-    });
+    shutdown_app(&app);
 }
 
 #[tauri::command]
@@ -2699,6 +2716,13 @@ fn main() {
             sync_ytmusic_liked,
             enrich_saved_track_meta,
         ])
+        .on_window_event(|window, event| {
+            if window.label() == "main" {
+                if let WindowEvent::CloseRequested { .. } = event {
+                    shutdown_app(window.app_handle());
+                }
+            }
+        })
         .run(tauri::generate_context!())
         .expect("error while running VeloMusic");
 }
