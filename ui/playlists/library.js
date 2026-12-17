@@ -35,7 +35,8 @@
     const kindTag = pl?.storage_kind === "ytmusic" ? "YouTube Music · " : pl?.storage_kind === "csv" ? "On this device · " : "";
     const sub = subOverride || `${kindTag}${plCount(tracks.length)}`;
     text.append(plEl("strong", "", name), plEl("small", "", sub));
-    open.append(plCover(pl || { tracks }, symbol), text);
+    open.append(plSleeve(plCover(pl || { tracks }, symbol), tracks), text);
+    card.plTracks = tracks;
     open.addEventListener("click", () => plOpen(id));
 
     const play = plEl("button", "pll-play", "▶");
@@ -70,7 +71,8 @@
     const open = plEl("button", "pll-open");
     const text = plEl("span", "pll-text");
     text.append(plEl("strong", "", name), plEl("small", "", plCount(tracks.length)));
-    open.append(plCover({ tracks: tracks.slice(0, 1) }, "♫"), text);
+    open.append(plSleeve(plCover({ tracks: tracks.slice(0, 1) }, "♫"), tracks), text);
+    card.plTracks = tracks;
     open.addEventListener("click", () => {
       plFilter = name;
       plTab = "songs";
@@ -146,6 +148,7 @@
       });
     }
     if (!grid.children.length) grid.appendChild(plEl("p", "pll-empty", "Nothing here yet. Like songs or add them to a playlist."));
+    [...grid.children].forEach((el, i) => el.style.setProperty("--i", Math.min(i, 14)));
     playlistsContent.append(tabs, grid);
   }
 
@@ -459,3 +462,37 @@
     wrap.append(panel, pill);
     playlistsContent.appendChild(wrap);
   }
+
+  // --- Record shelf: sleeves, vinyl and motion ---
+  function plSleeve(cover, tracks) {
+    const sleeve = plEl("span", "pll-sleeve");
+    const disc = plEl("span", "pll-disc");
+    const art = tracks.find((t) => t.thumbnail_url)?.thumbnail_url;
+    if (art) disc.style.setProperty("--label", `url(${JSON.stringify(art)})`);
+    sleeve.append(disc, cover);
+    return sleeve;
+  }
+
+  playlistsContent.addEventListener("pointermove", (e) => {
+    const sleeve = e.target.closest(".pll-card")?.querySelector(".pll-sleeve");
+    if (!sleeve) return;
+    const box = sleeve.getBoundingClientRect();
+    sleeve.style.setProperty("--ry", `${((e.clientX - box.left) / box.width - 0.5) * 14}deg`);
+    sleeve.style.setProperty("--rx", `${(0.5 - (e.clientY - box.top) / box.height) * 14}deg`);
+  });
+  playlistsContent.addEventListener("pointerout", (e) => {
+    const card = e.target.closest(".pll-card");
+    if (!card || card.contains(e.relatedTarget)) return;
+    const sleeve = card.querySelector(".pll-sleeve");
+    sleeve?.style.removeProperty("--rx");
+    sleeve?.style.removeProperty("--ry");
+  });
+
+  setInterval(() => {
+    const cur = state.currentItem;
+    for (const card of playlistsContent.querySelectorAll(".pll-card")) {
+      const has = Boolean(cur) && card.plTracks?.some((t) => t.title === cur.title && t.artist === cur.artist);
+      card.classList.toggle("current", has);
+      card.classList.toggle("playing", has && state.status === "Playing");
+    }
+  }, 500);
