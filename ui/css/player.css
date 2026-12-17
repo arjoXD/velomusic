@@ -536,11 +536,18 @@ body.np-fullscreen > .player-bar {
   position: relative;
   width: min(410px, 56vh, 78%);
   aspect-ratio: 1 / 1;
-  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-style: preserve-3d;
+  transform: perspective(900px) translateX(0) rotateX(var(--np-rx, 0deg)) rotateY(var(--np-ry, 0deg));
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.np-vinyl-stage.tilting {
+  transition: transform 0.08s ease-out;
 }
 
 .np-vinyl-stage.playing {
-  transform: translateX(-11%);
+  transform: perspective(900px) translateX(-11%) rotateX(var(--np-rx, 0deg)) rotateY(var(--np-ry, 0deg));
 }
 
 .now-playing-view.fullscreen .np-vinyl-stage {
@@ -646,6 +653,25 @@ body.np-fullscreen > .player-bar {
   background: #16161c;
   box-shadow: 0 28px 75px rgba(0, 0, 0, 0.7);
   cursor: pointer;
+}
+
+.np-cover-wrap::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    circle at var(--np-mx, 50%) var(--np-my, 50%),
+    rgba(255, 255, 255, 0.18),
+    transparent 62%
+  );
+  transition: opacity 0.2s ease;
+}
+
+.np-vinyl-stage.tilting .np-cover-wrap::after {
+  opacity: 1;
 }
 
 .np-cover-wrap img,

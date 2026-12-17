@@ -71,6 +71,24 @@
     }
   }
 
+  npVinylStage?.addEventListener("mousemove", (e) => {
+    const r = npVinylStage.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    const x = (e.clientX - r.left) / r.width - 0.5;
+    const y = (e.clientY - r.top) / r.height - 0.5;
+    npVinylStage.classList.add("tilting");
+    npVinylStage.style.setProperty("--np-rx", `${(-y * 12).toFixed(2)}deg`);
+    npVinylStage.style.setProperty("--np-ry", `${(x * 14).toFixed(2)}deg`);
+    npVinylStage.style.setProperty("--np-mx", `${((x + 0.5) * 100).toFixed(1)}%`);
+    npVinylStage.style.setProperty("--np-my", `${((y + 0.5) * 100).toFixed(1)}%`);
+  });
+
+  npVinylStage?.addEventListener("mouseleave", () => {
+    npVinylStage.classList.remove("tilting");
+    npVinylStage.style.setProperty("--np-rx", "0deg");
+    npVinylStage.style.setProperty("--np-ry", "0deg");
+  });
+
   npAutoplayCheck?.addEventListener("change", () => {
     invoke("set_autoplay", { enabled: npAutoplayCheck.checked }).catch(() => {});
   });
