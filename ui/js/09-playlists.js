@@ -988,9 +988,6 @@
                   }
                 : null,
         });
-        if (plObj && typeof renderPlaylistSuggestionsPill === "function") {
-          renderPlaylistSuggestionsPill(plObj);
-        }
         return;
       }
     }
