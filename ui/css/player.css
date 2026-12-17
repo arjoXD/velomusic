@@ -540,6 +540,7 @@ body.np-fullscreen > .player-bar {
   overflow: hidden;
   background: #16161c;
   box-shadow: 0 28px 75px rgba(0, 0, 0, 0.7);
+  cursor: pointer;
 }
 
 .np-cover-wrap img,

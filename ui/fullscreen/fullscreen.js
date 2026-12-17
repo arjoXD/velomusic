@@ -374,6 +374,8 @@
     renderStageWave();
   });
 
+  stageArtWrap?.addEventListener("click", () => invoke("toggle_pause").catch(() => {}));
+
   stage.addEventListener("mousemove", wakeStage, { passive: true });
   stage.addEventListener("click", (e) => {
     const b = e.target.closest("button");

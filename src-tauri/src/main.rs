@@ -2643,6 +2643,80 @@ async fn fetch_spotify_playlist_tracks(url: String) -> Result<SpotifyImportPrevi
     .map_err(|e| e.to_string())?
 }
 
+#[tauri::command]
+async fn fill_missing_albums(tracks: Vec<SavedTrack>) -> Vec<(String, String)> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut found: Vec<(String, String)> = Vec::new();
+        for tr in tracks.into_iter().filter(|t| t.album.as_deref().unwrap_or("").is_empty()).take(10) {
+            let ct = clean_artwork_title(&tr.title);
+            let ca = clean_artwork_artist(&tr.artist);
+            let term = format!("{ct} {ca}").trim().to_string();
+            if term.is_empty() {
+                continue;
+            }
+            if let Ok(resp) = ureq::get("https://itunes.apple.com/search")
+                .timeout(std::time::Duration::from_secs(4))
+                .set("User-Agent", "Mozilla/5.0")
+                .query("term", &term)
+                .query("entity", "song")
+                .query("limit", "5")
+                .call()
+            {
+                if let Ok(root) = serde_json::from_reader::<_, serde_json::Value>(resp.into_reader()) {
+                    if let Some(results) = root.get("results").and_then(|v| v.as_array()) {
+                        let mut best_album: Option<String> = None;
+                        let mut best_score = 0;
+                        for item in results {
+                            let tn = item.get("trackName").and_then(|v| v.as_str()).unwrap_or("");
+                            let an = item.get("artistName").and_then(|v| v.as_str()).unwrap_or("");
+                            let al = item.get("collectionName").and_then(|v| v.as_str()).unwrap_or("").trim();
+                            if al.is_empty() {
+                                continue;
+                            }
+                            let score = token_overlap_score(&ct, tn) + token_overlap_score(&ca, an);
+                            if score > best_score && token_overlap_score(&ct, tn) >= 40 {
+                                best_score = score;
+                                best_album = Some(al.to_string());
+                            }
+                        }
+                        if let Some(alb) = best_album {
+                            let key = if !tr.id.is_empty() { tr.id.clone() } else { tr.webpage_url.clone() };
+                            found.push((key, alb));
+                        }
+                    }
+                }
+            }
+        }
+        if !found.is_empty() {
+            let dir = default_data_dir();
+            let _guard = storage::LIBRARY_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+            let mut store = load_library_store(&dir);
+            let mut changed = false;
+            let apply = |list: &mut Vec<SavedTrack>, ch: &mut bool| {
+                for t in list.iter_mut() {
+                    if t.album.as_deref().unwrap_or("").is_empty() {
+                        if let Some((_, alb)) = found.iter().find(|(k, _)| k == &t.id || k == &t.webpage_url) {
+                            t.album = Some(alb.clone());
+                            *ch = true;
+                        }
+                    }
+                }
+            };
+            apply(&mut store.recent, &mut changed);
+            apply(&mut store.liked, &mut changed);
+            for pl in &mut store.playlists {
+                apply(&mut pl.tracks, &mut changed);
+            }
+            if changed {
+                let _ = save_library_store(&dir, &store);
+            }
+        }
+        found
+    })
+    .await
+    .unwrap_or_default()
+}
+
 fn main() {
     tauri::Builder::default()
         .setup(|app| {
@@ -2948,6 +3022,7 @@ fn main() {
             sync_ytmusic_playlists,
             sync_ytmusic_liked,
             enrich_saved_track_meta,
+            fill_missing_albums,
             get_listening_stats,
             clear_listening_stats,
             fetch_spotify_playlist_tracks,

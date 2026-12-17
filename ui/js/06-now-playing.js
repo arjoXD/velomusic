@@ -234,6 +234,7 @@
   });
 
   npBtnPlay?.addEventListener("click", () => invoke("toggle_pause"));
+  npCoverImg?.parentElement?.addEventListener("click", () => invoke("toggle_pause"));
   npBtnPrev?.addEventListener("click", () => invoke("prev_track"));
   npBtnNext?.addEventListener("click", () => invoke("next_track"));
   npBtnShuffle?.addEventListener("click", () => invoke("set_shuffle", { enabled: !state.shuffle }));

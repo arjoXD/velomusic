@@ -848,6 +848,7 @@
 
           const albumCell = document.createElement("div");
           albumCell.className = "lm-pl-row-album";
+          albumCell.dataset.trackKey = tr.id || tr.webpage_url || "";
           albumCell.textContent = tr.album || albumFallback || "—";
           row.appendChild(albumCell);
 
@@ -887,6 +888,27 @@
       });
       sortSel.addEventListener("change", drawTable);
       drawTable();
+
+      if (!albumFallback) {
+        const missing = tracks.filter((t) => !t.album && (t.id || t.webpage_url)).slice(0, 10);
+        if (missing.length > 0 && !tableSection.dataset.albumEnriched) {
+          tableSection.dataset.albumEnriched = "1";
+          invoke("fill_missing_albums", { tracks: missing })
+            .then((pairs) => {
+              if (!Array.isArray(pairs) || pairs.length === 0) return;
+              const map = new Map(pairs);
+              for (const t of tracks) {
+                const k = t.id || t.webpage_url;
+                if (!t.album && map.has(k)) t.album = map.get(k);
+              }
+              for (const cell of tableSection.querySelectorAll(".lm-pl-row-album")) {
+                const k = cell.dataset.trackKey;
+                if (k && map.has(k)) cell.textContent = map.get(k);
+              }
+            })
+            .catch(() => {});
+        }
+      }
     };
 
     if (activeAlbumData) {

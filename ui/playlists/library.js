@@ -176,6 +176,12 @@
     dlg.append(head, p);
     dlg.addEventListener("close", () => dlg.remove());
     dlg.addEventListener("keydown", (e) => e.stopPropagation());
+    dlg.addEventListener("click", (e) => {
+      const r = dlg.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) {
+        dlg.close();
+      }
+    });
     document.body.appendChild(dlg);
     dlg.showModal();
     return dlg;
@@ -276,9 +282,9 @@
   function plImport() {
     const spotifySvg = `<svg width="20" height="20" viewBox="0 0 24 24" fill="#1db954"><circle cx="12" cy="12" r="10"/><path d="M7.5 9.8c3.2-.9 6.8-.6 9.6.8M8.2 13c2.6-.7 5.5-.5 7.8.7M8.9 16c2-.5 4.2-.3 6 .5" stroke="#08140b" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg>`;
     const dlg = plDialog(
-      "Import Playlists",
+      "Import from Spotify",
       "Match tracks from Spotify onto YouTube Music locally on your computer.",
-      "BETA",
+      "",
       spotifySvg
     );
 
@@ -387,12 +393,12 @@
     dlg.append(segBar, body, progWrap, status);
   }
 
-  // Header: "Library" with Import [EXPERIMENTAL] and + New Playlist
+  // Header: "Library" with Import and + New Playlist
   (() => {
     const view = document.getElementById("playlists-view");
     view.querySelector(".lib-title").textContent = "Library";
     const importBtn = plEl("button", "pll-header-btn");
-    importBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><path d="M8 10.5c2.5-.7 5.5-.5 8 .6M8.5 13.5c2-.5 4.5-.4 6.5.5"/></svg><span>Import</span><span class="pll-exp-badge">EXPERIMENTAL</span>`;
+    importBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><path d="M8 10.5c2.5-.7 5.5-.5 8 .6M8.5 13.5c2-.5 4.5-.4 6.5.5"/></svg><span>Import</span>`;
     importBtn.addEventListener("click", plImport);
     const newBtn = plEl("button", "pll-header-btn", "+ New Playlist");
     newBtn.addEventListener("click", plNewPlaylist);
