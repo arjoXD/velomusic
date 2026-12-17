@@ -532,9 +532,114 @@ body.np-fullscreen > .player-bar {
   gap: 18px;
 }
 
+.np-vinyl-stage {
+  position: relative;
+  width: min(410px, 56vh, 78%);
+  aspect-ratio: 1 / 1;
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.np-vinyl-stage.playing {
+  transform: translateX(-11%);
+}
+
+.now-playing-view.fullscreen .np-vinyl-stage {
+  width: min(360px, 45vh, 78%);
+}
+
+.np-vinyl-disc {
+  position: absolute;
+  inset: 3%;
+  z-index: 0;
+  border-radius: 50%;
+  transform: translateX(10%);
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.np-vinyl-stage.playing .np-vinyl-disc {
+  transform: translateX(34%);
+}
+
+.np-vinyl-spinner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background:
+    conic-gradient(
+      from 35deg,
+      rgba(255, 255, 255, 0.14) 0deg,
+      transparent 48deg,
+      transparent 165deg,
+      rgba(255, 255, 255, 0.1) 210deg,
+      transparent 265deg,
+      rgba(255, 255, 255, 0.14) 360deg
+    ),
+    radial-gradient(circle, #141418 0 18%, transparent 18.5%),
+    repeating-radial-gradient(
+      circle,
+      #0a0a0d 0 2px,
+      #222228 3px,
+      #0b0b0e 4px
+    );
+  box-shadow:
+    0 22px 60px rgba(0, 0, 0, 0.78),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+  will-change: transform;
+  animation: npVinylSpin 5s linear infinite;
+  animation-play-state: paused;
+}
+
+.np-vinyl-stage.playing .np-vinyl-spinner {
+  animation-play-state: running;
+}
+
+.np-vinyl-spinner::before {
+  content: "";
+  position: absolute;
+  inset: 31%;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--accent, #1db954) 0%, #18181d 100%);
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.65);
+}
+
+.np-vinyl-label {
+  position: absolute;
+  inset: 31%;
+  width: 38%;
+  height: 38%;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+}
+
+.np-vinyl-spinner::after {
+  content: "";
+  position: absolute;
+  inset: 46.5%;
+  border-radius: 50%;
+  background: #09090b;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.25);
+}
+
+@keyframes npVinylSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .np-vinyl-spinner {
+    animation: none;
+  }
+}
+
 .np-cover-wrap {
   position: relative;
-  width: min(490px, 68vh, 100%);
+  z-index: 1;
+  width: 100%;
+  height: 100%;
   aspect-ratio: 1 / 1;
   border-radius: 18px;
   overflow: hidden;
@@ -564,7 +669,7 @@ body.np-fullscreen > .player-bar {
 }
 
 .now-playing-view.fullscreen .np-cover-wrap {
-  width: min(420px, 50vh, 100%);
+  width: 100%;
   border-radius: 22px;
   box-shadow: 0 36px 96px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.1);
 }

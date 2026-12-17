@@ -1153,22 +1153,29 @@
 
         <div class="np-stage">
           <div class="np-left-col">
-            <div class="np-cover-wrap">
-              <img id="np-cover-img" class="hidden" alt="Cover" />
-              <video
-                id="np-cover-video"
-                class="np-cover-video hidden"
-                autoplay
-                loop
-                muted
-                playsinline
-              ></video>
-              <div id="np-cover-placeholder" class="cover-fallback-box">
-                <svg width="48" height="48" viewBox="0 0 24 24" fill="none">
-                  <path d="M9 18V5l12-2v13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-                  <circle cx="6" cy="18" r="3" stroke="currentColor" stroke-width="1.5" />
-                  <circle cx="18" cy="16" r="3" stroke="currentColor" stroke-width="1.5" />
-                </svg>
+            <div class="np-vinyl-stage" id="np-vinyl-stage">
+              <div class="np-vinyl-disc" aria-hidden="true">
+                <div class="np-vinyl-spinner">
+                  <img id="np-vinyl-label" class="np-vinyl-label hidden" alt="" />
+                </div>
+              </div>
+              <div class="np-cover-wrap">
+                <img id="np-cover-img" class="hidden" alt="Cover" />
+                <video
+                  id="np-cover-video"
+                  class="np-cover-video hidden"
+                  autoplay
+                  loop
+                  muted
+                  playsinline
+                ></video>
+                <div id="np-cover-placeholder" class="cover-fallback-box">
+                  <svg width="48" height="48" viewBox="0 0 24 24" fill="none">
+                    <path d="M9 18V5l12-2v13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                    <circle cx="6" cy="18" r="3" stroke="currentColor" stroke-width="1.5" />
+                    <circle cx="18" cy="16" r="3" stroke="currentColor" stroke-width="1.5" />
+                  </svg>
+                </div>
               </div>
             </div>
 
@@ -1450,6 +1457,7 @@
     <!-- Song Right-Click Context Menu -->
     <div id="song-context-menu" class="song-context-menu hidden" role="menu"></div>
 
+    <script defer src="https://cdn.jsdelivr.net/npm/hls.js@1.5.8/dist/hls.min.js"></script>
     <script src="js/01-player.js"></script>
     <script src="miniplayer/miniplayer.js"></script>
     <script src="welcome/welcome.js"></script>
