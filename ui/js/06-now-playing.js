@@ -71,30 +71,17 @@
     }
   }
 
-  let tiltRaf = 0;
-  let tiltX = 0;
-  let tiltY = 0;
   npVinylStage?.addEventListener("mousemove", (e) => {
     const r = npVinylStage.getBoundingClientRect();
     if (!r.width || !r.height) return;
-    tiltX = (e.clientX - r.left) / r.width - 0.5;
-    tiltY = (e.clientY - r.top) / r.height - 0.5;
-    if (tiltRaf) return;
-    tiltRaf = requestAnimationFrame(() => {
-      tiltRaf = 0;
-      npVinylStage.classList.add("tilting");
-      npVinylStage.style.setProperty("--np-rx", `${(-tiltY * 12).toFixed(2)}deg`);
-      npVinylStage.style.setProperty("--np-ry", `${(tiltX * 14).toFixed(2)}deg`);
-      npVinylStage.style.setProperty("--np-mx", `${((tiltX + 0.5) * 100).toFixed(1)}%`);
-      npVinylStage.style.setProperty("--np-my", `${((tiltY + 0.5) * 100).toFixed(1)}%`);
-    });
+    const x = (e.clientX - r.left) / r.width - 0.5;
+    const y = (e.clientY - r.top) / r.height - 0.5;
+    npVinylStage.classList.add("tilting");
+    npVinylStage.style.setProperty("--np-rx", `${(-y * 12).toFixed(2)}deg`);
+    npVinylStage.style.setProperty("--np-ry", `${(x * 14).toFixed(2)}deg`);
   });
 
   npVinylStage?.addEventListener("mouseleave", () => {
-    if (tiltRaf) {
-      cancelAnimationFrame(tiltRaf);
-      tiltRaf = 0;
-    }
     npVinylStage.classList.remove("tilting");
     npVinylStage.style.setProperty("--np-rx", "0deg");
     npVinylStage.style.setProperty("--np-ry", "0deg");
@@ -117,29 +104,30 @@
       clearInterval(ambientVideoTimer);
       ambientVideoTimer = null;
     }
-    npAmbientBg?.classList.remove("video-sync");
   }
 
   function startAmbientVideoSync() {
     if (ambientVideoTimer !== null) return;
-    npAmbientBg?.classList.add("video-sync");
     ambientVideoTimer = setInterval(() => {
       if (!npOpen || !npCoverVideo || !npAmbientBg || npCoverVideo.classList.contains("hidden")) {
         stopAmbientVideoSync();
         return;
       }
       if (npCoverVideo.paused || npCoverVideo.readyState < 2) return;
-      const w = 48;
-      const h = 48;
+      const w = 160;
+      const h = 160;
       if (npAmbientBg.width !== w || npAmbientBg.height !== h) {
         npAmbientBg.width = w;
         npAmbientBg.height = h;
       }
       const ctx = npAmbientBg.getContext("2d");
       if (!ctx) return;
-      ctx.drawImage(npCoverVideo, 0, 0, w, h);
+      const pad = 16;
+      ctx.filter = "blur(8px) saturate(1.6) brightness(0.45)";
+      ctx.drawImage(npCoverVideo, -pad, -pad, w + pad * 2, h + pad * 2);
+      ctx.filter = "none";
       npAmbientBg.classList.remove("hidden");
-    }, 350);
+    }, 85);
   }
 
   function openNowPlaying(tab) {
@@ -593,21 +581,7 @@
           playDirectMp4(art.video_url);
         }
         };
-        // hls.js is deferred, so wait for it if it is still loading before playing an HLS cover
-        if (!window.__veloEnsureHls) {
-          window.__veloEnsureHls = () => {
-            if (typeof Hls !== "undefined") return Promise.resolve();
-            const existing = document.querySelector('script[src*="hls.min.js"]');
-            if (existing) {
-              return new Promise((resolve) => {
-                existing.addEventListener("load", () => resolve(), { once: true });
-                existing.addEventListener("error", () => resolve(), { once: true });
-                setTimeout(resolve, 2500);
-              });
-            }
-            return Promise.resolve();
-          };
-        }
+        // hls.js is lazy-loaded, so fetch it before playing an HLS cover
         if (art.hls_url && window.__veloEnsureHls) window.__veloEnsureHls().then(startCover);
         else startCover();
       };
