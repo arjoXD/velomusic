@@ -308,6 +308,94 @@ body.reduce-motion .pll-dialog::backdrop {
   .pll-grid > *, .pll-card .pll-disc { animation: none !important; transition: none; }
   .pll-sleeve { transform: none; }
 }
+
+/* --- Playlist Open Animation --- */
+@keyframes plHeroEnter {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+}
+@keyframes plRowEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+.lm-pl-hero {
+  animation: plHeroEnter 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.lm-pl-table-row {
+  animation: plRowEnter 0.28s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+/* --- Tabbed Import Dialog --- */
+.pll-import-tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  margin-bottom: 16px;
+}
+.pll-import-tabs button {
+  border: 0;
+  border-radius: 999px;
+  padding: 6px 14px;
+  background: none;
+  color: rgba(255, 255, 255, 0.65);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.pll-import-tabs button[aria-pressed="true"] {
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+}
+.pll-import-body {
+  padding: 16px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.03);
+}
+.pll-dropzone {
+  width: 100%;
+  padding: 22px 16px;
+  border-radius: 14px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.02);
+  color: rgba(255, 255, 255, 0.85);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.pll-dropzone:hover {
+  border-color: var(--accent, #1db954);
+  background: color-mix(in srgb, var(--accent, #1db954) 8%, transparent);
+}
+.pll-import-prog {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+  margin-top: 12px;
+}
+.pll-import-prog-fill {
+  width: 0%;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent, #1db954);
+  transition: width 0.2s ease;
+}
 .pll-dlg-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
 .pll-dlg-title-wrap { display: flex; align-items: center; gap: 10px; }
 .pll-dlg-title-wrap h2 { margin: 0; font-size: 18px; font-weight: 700; }

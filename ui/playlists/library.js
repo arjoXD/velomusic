@@ -47,9 +47,12 @@
     const pinned = getPinnedPlaylistIds().includes(id);
     const pin = plEl("button", "pll-pin", pinned ? "Unpin" : "Pin");
     pin.setAttribute("aria-label", `${pinned ? "Unpin" : "Pin"} ${name}`);
-    pin.addEventListener("click", () => {
+    pin.addEventListener("click", (e) => {
+      e.stopPropagation();
       togglePinPlaylist(id);
-      renderPlaylistsUI();
+      const nowPinned = getPinnedPlaylistIds().includes(id);
+      pin.textContent = nowPinned ? "Unpin" : "Pin";
+      pin.setAttribute("aria-label", `${nowPinned ? "Unpin" : "Pin"} ${name}`);
     });
     card.append(open, pin, play);
     return card;
@@ -273,76 +276,115 @@
   function plImport() {
     const spotifySvg = `<svg width="20" height="20" viewBox="0 0 24 24" fill="#1db954"><circle cx="12" cy="12" r="10"/><path d="M7.5 9.8c3.2-.9 6.8-.6 9.6.8M8.2 13c2.6-.7 5.5-.5 7.8.7M8.9 16c2-.5 4.2-.3 6 .5" stroke="#08140b" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg>`;
     const dlg = plDialog(
-      "Import from Spotify",
-      "Bring your playlists over. It all runs on this computer: Spotify is only asked for the playlist, YouTube Music only for the songs.",
-      "EXPERIMENTAL",
+      "Import Playlists",
+      "Match tracks from Spotify onto YouTube Music locally on your computer.",
+      "BETA",
       spotifySvg
     );
 
+    let importTab = "link";
+    const segBar = plEl("div", "pll-import-tabs");
+    const body = plEl("div", "pll-import-body");
     const status = plEl("div", "pll-import-status");
+    const progWrap = plEl("div", "pll-import-prog hidden");
+    const progFill = plEl("div", "pll-import-prog-fill");
+    progWrap.appendChild(progFill);
 
-    // Card 1: Paste a link
-    const linkCard = plEl("div", "pll-import-card");
-    const linkTitle = plEl("div", "pll-import-card-title", "Paste a link");
-    const linkDesc = plEl("p", "pll-import-card-desc", "Any public playlist or album. In Spotify, open its \u2022\u2022\u2022 menu, then Share, then Copy link.");
-    const linkRow = plEl("div", "pll-import-row");
-    const urlInput = plEl("input", "pll-pill-input");
-    urlInput.placeholder = "https://open.spotify.com/playlist/...";
-    const contBtn = plEl("button", "pll-btn-green", "Continue");
-    contBtn.addEventListener("click", async () => {
-      const url = urlInput.value.trim();
-      if (!url) return urlInput.focus();
-      contBtn.disabled = true;
-      status.textContent = "Fetching Spotify playlist...";
-      try {
-        const res = await invoke("fetch_spotify_playlist_tracks", { url });
-        await importMatchedTracks(dlg, status, res.name || "Spotify Import", res.tracks || []);
-      } catch (err) {
-        status.textContent = String(err);
+    const runImport = async (playlistName, wanted, disableEl) => {
+      if (disableEl) disableEl.disabled = true;
+      progWrap.classList.remove("hidden");
+      progFill.style.width = "0%";
+      const pl = await invoke("create_playlist", { name: playlistName.slice(0, 48), storageKind: "csv" });
+      let added = 0;
+      for (const [i, w] of wanted.entries()) {
+        if (!dlg.isConnected) break;
+        status.textContent = `Matching ${i + 1} / ${wanted.length}: ${w.title}`;
+        progFill.style.width = `${Math.round(((i + 1) / wanted.length) * 100)}%`;
+        try {
+          const [hit] = await invoke("search_ytmusic", { query: `${w.title} ${w.artist}` });
+          if (!hit) continue;
+          await invoke("add_track_to_playlist", { playlistId: pl.id, track: { ...hit, source: "youtube" } });
+          added++;
+        } catch (_) {}
       }
-      contBtn.disabled = false;
-    });
-    linkRow.append(urlInput, contBtn);
-    linkCard.append(linkTitle, linkDesc, linkRow);
+      status.textContent = `Imported ${added} of ${wanted.length} songs into “${pl.name}”.`;
+      if (disableEl) disableEl.disabled = false;
+      await loadAndRenderPlaylists();
+    };
 
-    // Card 2: Use your Spotify data
-    const dataCard = plEl("div", "pll-import-card");
-    const dataTitle = plEl("div", "pll-import-card-title", "Use your Spotify data");
-    const dataDesc = plEl("p", "pll-import-card-desc", "Everything, private playlists and Liked Songs included. Ask Spotify for your account data and it arrives by email, usually within a few days.");
-    const dataRow = plEl("div", "pll-import-row");
-    const reqBtn = plEl("button", "pll-btn-ghost", "Request it on Spotify");
-    reqBtn.addEventListener("click", () => {
-      invoke("open_external_url", { url: "https://www.spotify.com/account/privacy/" }).catch(() => {});
-    });
-    const fileInput = plEl("input");
-    fileInput.type = "file";
-    fileInput.accept = ".csv";
-    fileInput.hidden = true;
-    const chooseBtn = plEl("button", "pll-btn-green", "Choose file");
-    chooseBtn.addEventListener("click", () => fileInput.click());
-    fileInput.addEventListener("change", async () => {
-      const chosen = fileInput.files[0];
-      if (!chosen) return;
-      const wanted = plParseCsv(await chosen.text());
-      if (!wanted.length) {
-        status.textContent = "No songs found. The CSV needs a “Track Name” or “Title” column.";
-        return;
+    const renderTab = () => {
+      body.textContent = "";
+      for (const b of segBar.children) {
+        b.setAttribute("aria-pressed", String(b.dataset.tab === importTab));
       }
-      chooseBtn.disabled = true;
-      try {
-        await importMatchedTracks(dlg, status, chosen.name.replace(/\.csv$/i, ""), wanted);
-      } catch (err) {
-        status.textContent = `Import failed: ${err}`;
+      if (importTab === "link") {
+        const desc = plEl("p", "pll-import-card-desc", "Paste any public Spotify playlist or album link.");
+        const row = plEl("div", "pll-import-row");
+        const urlInput = plEl("input", "pll-pill-input");
+        urlInput.placeholder = "https://open.spotify.com/playlist/...";
+        const contBtn = plEl("button", "pll-btn-green", "Import");
+        contBtn.addEventListener("click", async () => {
+          const url = urlInput.value.trim();
+          if (!url) return urlInput.focus();
+          contBtn.disabled = true;
+          status.textContent = "Reading Spotify playlist...";
+          try {
+            const res = await invoke("fetch_spotify_playlist_tracks", { url });
+            await runImport(res.name || "Spotify Import", res.tracks || [], contBtn);
+          } catch (err) {
+            status.textContent = String(err);
+            contBtn.disabled = false;
+          }
+        });
+        row.append(urlInput, contBtn);
+        body.append(desc, row);
+      } else if (importTab === "csv") {
+        const desc = plEl("p", "pll-import-card-desc", "Drop or pick a CSV exported from Exportify, TuneMyMusic, or Soundiiz.");
+        const fileInput = plEl("input");
+        fileInput.type = "file";
+        fileInput.accept = ".csv";
+        fileInput.hidden = true;
+        const dropZone = plEl("button", "pll-dropzone");
+        dropZone.innerHTML = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 16V4m0 0l-4 4m4-4l4 4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg><span>Choose a .csv file</span>`;
+        dropZone.addEventListener("click", () => fileInput.click());
+        fileInput.addEventListener("change", async () => {
+          const chosen = fileInput.files[0];
+          if (!chosen) return;
+          const wanted = plParseCsv(await chosen.text());
+          if (!wanted.length) {
+            status.textContent = "No songs found. The CSV needs a “Track Name” or “Title” column.";
+            return;
+          }
+          try {
+            await runImport(chosen.name.replace(/\.csv$/i, ""), wanted, dropZone);
+          } catch (err) {
+            status.textContent = `Import failed: ${err}`;
+            dropZone.disabled = false;
+          }
+        });
+        body.append(desc, dropZone, fileInput);
+      } else {
+        const desc = plEl("p", "pll-import-card-desc", "Request your full Spotify account data archive (including Liked Songs), then import the CSVs here.");
+        const reqBtn = plEl("button", "pll-btn-ghost", "Open Spotify Privacy Page");
+        reqBtn.addEventListener("click", () => {
+          invoke("open_external_url", { url: "https://www.spotify.com/account/privacy/" }).catch(() => {});
+        });
+        body.append(desc, reqBtn);
       }
-      chooseBtn.disabled = false;
-    });
-    const dataFoot = plEl("p", "pll-import-card-desc", "CSV files from Exportify, TuneMyMusic or Soundiiz work here.");
-    dataFoot.style.marginTop = "10px";
-    dataFoot.style.marginBottom = "0";
-    dataRow.append(reqBtn, chooseBtn, fileInput);
-    dataCard.append(dataTitle, dataDesc, dataRow, dataFoot);
+    };
 
-    dlg.append(linkCard, dataCard, status);
+    for (const [id, label] of [["link", "Spotify Link"], ["csv", "CSV File"], ["data", "Account Data"]]) {
+      const b = plEl("button", "", label);
+      b.dataset.tab = id;
+      b.addEventListener("click", () => {
+        importTab = id;
+        renderTab();
+      });
+      segBar.appendChild(b);
+    }
+
+    renderTab();
+    dlg.append(segBar, body, progWrap, status);
   }
 
   // Header: "Library" with Import [EXPERIMENTAL] and + New Playlist

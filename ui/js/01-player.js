@@ -209,12 +209,12 @@
         }
       }
 
-      // Base filled glowing bar
+      // Base filled bar (subtle low glow)
       ctx.save();
-      ctx.shadowColor = "rgba(215, 228, 255, 0.55)";
-      ctx.shadowBlur = 4;
+      ctx.shadowColor = "rgba(215, 228, 255, 0.22)";
+      ctx.shadowBlur = 1.5;
       ctx.strokeStyle = "#e6eeff";
-      ctx.lineWidth = 2.5;
+      ctx.lineWidth = 2.4;
       ctx.lineCap = "round";
       ctx.beginPath();
       ctx.moveTo(padX, midY);
@@ -223,13 +223,13 @@
       ctx.restore();
     }
 
-    // Glowing thumb dot
+    // Thumb dot (subtle low glow)
     ctx.save();
-    ctx.shadowColor = "rgba(220, 232, 255, 0.7)";
-    ctx.shadowBlur = 5;
+    ctx.shadowColor = "rgba(220, 232, 255, 0.28)";
+    ctx.shadowBlur = 2;
     ctx.fillStyle = "#eef4ff";
     ctx.beginPath();
-    ctx.arc(fillX, midY, 4.2, 0, Math.PI * 2);
+    ctx.arc(fillX, midY, 4.0, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }
