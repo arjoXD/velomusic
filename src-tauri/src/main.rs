@@ -2110,8 +2110,10 @@ fn token_overlap_score(a: &str, b: &str) -> i32 {
     if na == nb {
         return 100;
     }
-    if nb.contains(&na) || na.contains(&nb) {
-        return 70;
+    if (nb.contains(&na) || na.contains(&nb))
+        && na.len().min(nb.len()) * 10 >= na.len().max(nb.len()) * 6
+    {
+        return 75;
     }
     let ta: Vec<&str> = na.split_whitespace().collect();
     let tb: Vec<&str> = nb.split_whitespace().collect();
@@ -2119,7 +2121,7 @@ fn token_overlap_score(a: &str, b: &str) -> i32 {
     if hits == 0 {
         return 0;
     }
-    ((hits * 60) / ta.len().max(tb.len())) as i32
+    ((hits * 100) / ta.len().max(tb.len())) as i32
 }
 
 #[tauri::command]
@@ -2133,10 +2135,10 @@ async fn get_animated_artwork(
     let album_in = album.unwrap_or_default();
 
     tauri::async_runtime::spawn_blocking(move || {
-        let term = format!("{clean_t} {clean_a}").trim().to_string();
-        if term.is_empty() {
+        if clean_t.is_empty() || clean_a.is_empty() {
             return AnimatedArtwork::default();
         }
+        let term = format!("{clean_t} {clean_a}").trim().to_string();
 
         let mut t_name = clean_t.clone();
         let mut a_name = clean_a.clone();
@@ -2159,12 +2161,8 @@ async fn get_animated_artwork(
                         let tn = item.get("trackName").and_then(|v| v.as_str()).unwrap_or("");
                         let an = item.get("artistName").and_then(|v| v.as_str()).unwrap_or("");
                         let t_score = token_overlap_score(&clean_t, tn);
-                        let a_score = if clean_a.is_empty() {
-                            50
-                        } else {
-                            token_overlap_score(&clean_a, an)
-                        };
-                        if t_score >= 40 && a_score >= 40 {
+                        let a_score = token_overlap_score(&clean_a, an);
+                        if t_score >= 75 && a_score >= 70 {
                             let total = t_score * 2 + a_score * 2;
                             if total > best_score {
                                 best_score = total;

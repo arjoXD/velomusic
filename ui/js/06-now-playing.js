@@ -524,9 +524,16 @@
 
       const applyArtworkResult = (art) => {
         if (artworkTrackKey !== key || !art) return;
-        if (art.static_url) {
+        const rawThumb = item.thumbnail_url || "";
+        const hasOfficialYtmArt =
+          rawThumb.includes("googleusercontent.com") || rawThumb.includes("ggpht.com");
+        if (art.static_url && !hasOfficialYtmArt) {
           currentArtworkStatic = art.static_url;
           npCoverImg.src = art.static_url;
+          if (npVinylLabel) {
+            npVinylLabel.src = art.static_url;
+            npVinylLabel.classList.remove("hidden");
+          }
           window.__veloRenderBlurredBg?.(npAmbientBg, art.static_url, {
             blurPx: 36,
             saturate: 1.6,
@@ -577,7 +584,8 @@
 
       let cachedArt = null;
       try {
-        const artMap = JSON.parse(localStorage.getItem("velomusic.artworkCache") || "{}");
+        localStorage.removeItem("velomusic.artworkCache");
+        const artMap = JSON.parse(localStorage.getItem("velomusic.artworkCache.v2") || "{}");
         if (artMap && artMap[key]) cachedArt = artMap[key];
       } catch (_) {}
 
@@ -593,11 +601,11 @@
         .then((art) => {
           if (art && (art.static_url || art.hls_url || art.video_url)) {
             try {
-              const artMap = JSON.parse(localStorage.getItem("velomusic.artworkCache") || "{}");
+              const artMap = JSON.parse(localStorage.getItem("velomusic.artworkCache.v2") || "{}");
               artMap[key] = art;
               const keys = Object.keys(artMap);
               if (keys.length > 60) delete artMap[keys[0]];
-              localStorage.setItem("velomusic.artworkCache", JSON.stringify(artMap));
+              localStorage.setItem("velomusic.artworkCache.v2", JSON.stringify(artMap));
             } catch (_) {}
           }
           applyArtworkResult(art);
