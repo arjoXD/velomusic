@@ -273,13 +273,16 @@
       const header = document.createElement("div");
       header.className = "feed-shelf-header";
 
-      const title = document.createElement("h2");
-      title.className = "feed-shelf-title";
-      title.textContent = shelf.title;
-      header.appendChild(title);
+      const shelfTitle = (shelf.title || "").trim();
+      if (shelfTitle) {
+        const title = document.createElement("h2");
+        title.className = "feed-shelf-title";
+        title.textContent = shelfTitle;
+        header.appendChild(title);
+      }
 
       if (isCompactTrackShelf) {
-        section.appendChild(header);
+        if (shelfTitle) section.appendChild(header);
         const grid = document.createElement("div");
         grid.className = "feed-compact-grid";
 

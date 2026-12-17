@@ -32,6 +32,10 @@
   flex-wrap: wrap;
 }
 
+#hero-mix-slot:empty {
+  display: none;
+}
+
 .home-greeting-row {
   display: flex;
   align-items: center;
@@ -352,6 +356,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
+  margin-left: auto;
 }
 
 .feed-arrow-btn {
