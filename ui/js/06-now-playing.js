@@ -71,19 +71,30 @@
     }
   }
 
+  let tiltRaf = 0;
+  let tiltX = 0;
+  let tiltY = 0;
   npVinylStage?.addEventListener("mousemove", (e) => {
     const r = npVinylStage.getBoundingClientRect();
     if (!r.width || !r.height) return;
-    const x = (e.clientX - r.left) / r.width - 0.5;
-    const y = (e.clientY - r.top) / r.height - 0.5;
-    npVinylStage.classList.add("tilting");
-    npVinylStage.style.setProperty("--np-rx", `${(-y * 12).toFixed(2)}deg`);
-    npVinylStage.style.setProperty("--np-ry", `${(x * 14).toFixed(2)}deg`);
-    npVinylStage.style.setProperty("--np-mx", `${((x + 0.5) * 100).toFixed(1)}%`);
-    npVinylStage.style.setProperty("--np-my", `${((y + 0.5) * 100).toFixed(1)}%`);
+    tiltX = (e.clientX - r.left) / r.width - 0.5;
+    tiltY = (e.clientY - r.top) / r.height - 0.5;
+    if (tiltRaf) return;
+    tiltRaf = requestAnimationFrame(() => {
+      tiltRaf = 0;
+      npVinylStage.classList.add("tilting");
+      npVinylStage.style.setProperty("--np-rx", `${(-tiltY * 12).toFixed(2)}deg`);
+      npVinylStage.style.setProperty("--np-ry", `${(tiltX * 14).toFixed(2)}deg`);
+      npVinylStage.style.setProperty("--np-mx", `${((tiltX + 0.5) * 100).toFixed(1)}%`);
+      npVinylStage.style.setProperty("--np-my", `${((tiltY + 0.5) * 100).toFixed(1)}%`);
+    });
   });
 
   npVinylStage?.addEventListener("mouseleave", () => {
+    if (tiltRaf) {
+      cancelAnimationFrame(tiltRaf);
+      tiltRaf = 0;
+    }
     npVinylStage.classList.remove("tilting");
     npVinylStage.style.setProperty("--np-rx", "0deg");
     npVinylStage.style.setProperty("--np-ry", "0deg");
@@ -116,20 +127,18 @@
         return;
       }
       if (npCoverVideo.paused || npCoverVideo.readyState < 2) return;
-      const w = 160;
-      const h = 160;
+      // Draw downscaled 48x48 frame without heavy per-frame ctx.filter blur
+      const w = 48;
+      const h = 48;
       if (npAmbientBg.width !== w || npAmbientBg.height !== h) {
         npAmbientBg.width = w;
         npAmbientBg.height = h;
       }
       const ctx = npAmbientBg.getContext("2d");
       if (!ctx) return;
-      const pad = 16;
-      ctx.filter = "blur(8px) saturate(1.6) brightness(0.45)";
-      ctx.drawImage(npCoverVideo, -pad, -pad, w + pad * 2, h + pad * 2);
-      ctx.filter = "none";
+      ctx.drawImage(npCoverVideo, 0, 0, w, h);
       npAmbientBg.classList.remove("hidden");
-    }, 85);
+    }, 350);
   }
 
   function openNowPlaying(tab) {

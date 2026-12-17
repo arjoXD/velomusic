@@ -163,9 +163,10 @@ impl MpvPlayer {
         set_opt("load-scripts", "no")?;
         set_opt("hwdec", "no")?;
         set_opt("cache", "yes")?;
-        set_opt("demuxer-max-bytes", "8MiB")?;
+        set_opt("demuxer-max-bytes", "16MiB")?;
         set_opt("demuxer-max-back-bytes", "4MiB")?;
-        set_opt("demuxer-readahead-secs", "20")?;
+        set_opt("demuxer-readahead-secs", "30")?;
+        set_opt("audio-buffer", "0.25")?;
         set_opt("network-timeout", "15")?;
         set_opt("tls-verify", "yes")?;
         set_opt(

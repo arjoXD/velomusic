@@ -536,14 +536,13 @@ body.np-fullscreen > .player-bar {
   position: relative;
   width: min(410px, 56vh, 78%);
   aspect-ratio: 1 / 1;
-  transform-style: preserve-3d;
   transform: perspective(900px) translateX(0) rotateX(var(--np-rx, 0deg)) rotateY(var(--np-ry, 0deg));
   transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform;
 }
 
 .np-vinyl-stage.tilting {
   transition: transform 0.08s ease-out;
+  will-change: transform;
 }
 
 .np-vinyl-stage.playing {
@@ -591,9 +590,8 @@ body.np-fullscreen > .player-bar {
       #0b0b0e 4px
     );
   box-shadow:
-    0 22px 60px rgba(0, 0, 0, 0.78),
+    0 14px 32px rgba(0, 0, 0, 0.65),
     inset 0 0 0 1px rgba(255, 255, 255, 0.12);
-  will-change: transform;
   animation: npVinylSpin 5s linear infinite;
   animation-play-state: paused;
 }

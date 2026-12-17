@@ -905,12 +905,14 @@
               if (k && map.has(k)) cell.textContent = map.get(k);
             }
           };
-          // Backend handles 10 per call, so walk the whole playlist in batches
+          // Cap background album enrichment to 2 batches so it never saturates playback
           (async () => {
-            for (let i = 0; i < missing.length && tableSection.isConnected; i += 10) {
+            const cap = Math.min(missing.length, 20);
+            for (let i = 0; i < cap && tableSection.isConnected; i += 10) {
               try {
                 applyPairs(await invoke("fill_missing_albums", { tracks: missing.slice(i, i + 10) }));
               } catch (_) {}
+              if (i + 10 < cap) await new Promise((r) => setTimeout(r, 250));
             }
           })();
         }
