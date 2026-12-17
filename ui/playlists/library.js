@@ -430,8 +430,13 @@
     sleeve?.style.removeProperty("--ry");
   });
 
+  let lastLibraryCardSyncKey = "";
   setInterval(() => {
+    if (document.hidden || playlistsView?.classList.contains("hidden")) return;
     const cur = state.currentItem;
+    const syncKey = `${cur?.title || ""}__${cur?.artist || ""}__${state.status}`;
+    if (syncKey === lastLibraryCardSyncKey) return;
+    lastLibraryCardSyncKey = syncKey;
     for (const card of playlistsContent.querySelectorAll(".pll-card")) {
       const has = Boolean(cur) && card.plTracks?.some((t) => t.title === cur.title && t.artist === cur.artist);
       card.classList.toggle("current", has);

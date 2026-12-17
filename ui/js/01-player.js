@@ -68,6 +68,22 @@
   });
   syncMaximizedIcon();
 
+  // Lazy-load hls.js only if an animated cover actually uses HLS
+  let hlsLoadPromise = null;
+  window.__veloEnsureHls = function ensureHls() {
+    if (typeof Hls !== "undefined") return Promise.resolve(Hls);
+    if (hlsLoadPromise) return hlsLoadPromise;
+    hlsLoadPromise = new Promise((resolve) => {
+      const s = document.createElement("script");
+      s.src = "https://cdn.jsdelivr.net/npm/hls.js@1.5.8/dist/hls.min.js";
+      s.async = true;
+      s.onload = () => resolve(typeof Hls !== "undefined" ? Hls : null);
+      s.onerror = () => resolve(null);
+      document.head.appendChild(s);
+    });
+    return hlsLoadPromise;
+  };
+
   // Pre-blurred, downscaled (320px) canvas helper to avoid live GPU blur
   window.__veloRenderBlurredBg = function renderBlurredBg(canvas, src, opts = {}, onReady) {
     if (!canvas || !src) return;
@@ -253,30 +269,37 @@
   }
 
   function syncSeekWaveLoop() {
-    const shouldAnimate = state.status === "Playing" && !state.buffering;
+    const isMainVisible =
+      !document.hidden &&
+      !document.body.classList.contains("mini-player") &&
+      !document.getElementById("stage")?.classList.contains("open");
+    const shouldAnimate = isMainVisible && state.status === "Playing" && !state.buffering;
     if (!shouldAnimate) {
       if (seekWaveRaf !== null) {
-        cancelAnimationFrame(seekWaveRaf);
+        clearInterval(seekWaveRaf);
         seekWaveRaf = null;
       }
-      renderSeekWaves();
+      if (isMainVisible) renderSeekWaves();
       return;
     }
     if (seekWaveRaf !== null) return;
-    const tick = (now) => {
-      if (state.status !== "Playing" || state.buffering) {
+    renderSeekWaves();
+    seekWaveRaf = setInterval(() => {
+      if (
+        document.hidden ||
+        document.body.classList.contains("mini-player") ||
+        document.getElementById("stage")?.classList.contains("open") ||
+        state.status !== "Playing" ||
+        state.buffering
+      ) {
+        clearInterval(seekWaveRaf);
         seekWaveRaf = null;
-        renderSeekWaves(now);
         return;
       }
-      if (now - lastWaveDrawMs >= 250) {
-        lastWaveDrawMs = now;
-        renderSeekWaves(now);
-      }
-      seekWaveRaf = requestAnimationFrame(tick);
-    };
-    seekWaveRaf = requestAnimationFrame(tick);
+      renderSeekWaves();
+    }, 250);
   }
+  document.addEventListener("visibilitychange", syncSeekWaveLoop);
 
   function formatSecs(secs) {
     const total = Math.max(0, Math.floor(secs || 0));

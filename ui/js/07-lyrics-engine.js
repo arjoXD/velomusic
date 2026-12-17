@@ -440,24 +440,44 @@
     }
   }
 
+  let lyricsLoopActive = false;
+
+  function scheduleLyricsTick() {
+    if (!lyricsLoopActive || document.hidden) return;
+    const gap = state.status === "Playing" ? 60 : 350;
+    lyricsRafId = setTimeout(() => {
+      lyricsRafId = null;
+      if (!lyricsLoopActive || document.hidden) return;
+      updateWordSyncedLyrics();
+      scheduleLyricsTick();
+    }, gap);
+  }
+
   function startLyricsLoop() {
-    if (lyricsRafId !== null) return;
-    let last = 0;
-    const tick = (now) => {
-      const gap = state.status === "Playing" ? 50 : 250;
-      if (now - last >= gap && !document.hidden) {
-        last = now;
-        updateWordSyncedLyrics();
-      }
-      lyricsRafId = requestAnimationFrame(tick);
-    };
-    lyricsRafId = requestAnimationFrame(tick);
+    if (lyricsLoopActive) return;
+    lyricsLoopActive = true;
+    updateWordSyncedLyrics();
+    scheduleLyricsTick();
   }
 
   function stopLyricsLoop() {
+    lyricsLoopActive = false;
     if (lyricsRafId !== null) {
-      cancelAnimationFrame(lyricsRafId);
+      clearTimeout(lyricsRafId);
       lyricsRafId = null;
     }
   }
+
+  document.addEventListener("visibilitychange", () => {
+    if (!lyricsLoopActive) return;
+    if (document.hidden) {
+      if (lyricsRafId !== null) {
+        clearTimeout(lyricsRafId);
+        lyricsRafId = null;
+      }
+    } else if (lyricsRafId === null) {
+      updateWordSyncedLyrics();
+      scheduleLyricsTick();
+    }
+  });
 

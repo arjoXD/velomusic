@@ -517,10 +517,18 @@
         const wash = document.createElement("div");
         wash.className = "lm-pl-art-wash";
         wash.innerHTML = `
-          <img class="lm-pl-hero-bg" src="${backdropUrl}" alt="" />
+          <canvas class="lm-pl-hero-bg" aria-hidden="true"></canvas>
           <div class="lm-pl-grad-bottom"></div>
           <div class="lm-pl-grad-left"></div>
         `;
+        const heroCanvas = wash.querySelector(".lm-pl-hero-bg");
+        if (heroCanvas && typeof window.__veloRenderBlurredBg === "function") {
+          window.__veloRenderBlurredBg(heroCanvas, backdropUrl, {
+            blurPx: 24,
+            saturate: 1.2,
+            brightness: 0.9,
+          });
+        }
         hero.appendChild(wash);
       }
 
@@ -1116,11 +1124,32 @@
     }
   }
 
+  let sideLyricsTimer = null;
+
+  function startSideLyricsTimer() {
+    if (sideLyricsTimer !== null) return;
+    sideLyricsTimer = setInterval(() => {
+      if (document.hidden || !sideLyricsDrawer || sideLyricsDrawer.classList.contains("hidden")) return;
+      if (state.currentItem && `${state.currentItem.title}__${state.currentItem.artist}` !== sideLyricsTrackKey) {
+        renderSideLyrics();
+      }
+      updateSideLyricsHighlight();
+    }, 220);
+  }
+
+  function stopSideLyricsTimer() {
+    if (sideLyricsTimer !== null) {
+      clearInterval(sideLyricsTimer);
+      sideLyricsTimer = null;
+    }
+  }
+
   function openSideLyrics() {
     if (!sideLyricsDrawer) return;
     sideLyricsDrawer.classList.remove("hidden");
     btnSideLyrics?.classList.add("active");
     renderSideLyrics();
+    startSideLyricsTimer();
   }
 
   btnSideLyrics?.addEventListener("click", () => {
@@ -1130,22 +1159,15 @@
     else {
       sideLyricsDrawer.classList.add("hidden");
       btnSideLyrics.classList.remove("active");
+      stopSideLyricsTimer();
     }
   });
 
   sideLyricsClose?.addEventListener("click", () => {
     sideLyricsDrawer?.classList.add("hidden");
     btnSideLyrics?.classList.remove("active");
+    stopSideLyricsTimer();
   });
-
-  setInterval(() => {
-    if (sideLyricsDrawer && !sideLyricsDrawer.classList.contains("hidden")) {
-      if (state.currentItem && `${state.currentItem.title}__${state.currentItem.artist}` !== sideLyricsTrackKey) {
-        renderSideLyrics();
-      }
-      updateSideLyricsHighlight();
-    }
-  }, 220);
 
   refreshUserLibraryCache();
 

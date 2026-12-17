@@ -148,27 +148,37 @@
         stageArtVideo.src = mp4Url;
         stageArtVideo.load();
       };
-      if (art.hls_url && typeof Hls !== "undefined" && Hls.isSupported()) {
-        const hls = new Hls({ enableWorker: true });
-        stageHls = hls;
-        let loaded = false;
-        hls.loadSource(art.hls_url);
-        hls.attachMedia(stageArtVideo);
-        hls.on(Hls.Events.MANIFEST_PARSED, () => {
+      if (art.hls_url) {
+        const startHls = (HlsCtor) => {
           if (!stageOpen || stageVideoKey !== key) return;
-          loaded = true;
-          stageArtVideo.hidden = false;
-          requestAnimationFrame(() => stageArtVideo.classList.add("ready"));
-          if (state.status === "Playing") stageArtVideo.play().catch(() => {});
-          else stageArtVideo.pause();
-        });
-        hls.on(Hls.Events.ERROR, (_, data) => {
-          if (data?.fatal && !loaded) {
-            try { hls.destroy(); } catch (_) {}
-            if (stageHls === hls) stageHls = null;
+          if (!HlsCtor || !HlsCtor.isSupported()) {
             playMp4(art.video_url);
+            return;
           }
-        });
+          const hls = new HlsCtor({ enableWorker: true });
+          stageHls = hls;
+          let loaded = false;
+          hls.loadSource(art.hls_url);
+          hls.attachMedia(stageArtVideo);
+          hls.on(HlsCtor.Events.MANIFEST_PARSED, () => {
+            if (!stageOpen || stageVideoKey !== key) return;
+            loaded = true;
+            stageArtVideo.hidden = false;
+            requestAnimationFrame(() => stageArtVideo.classList.add("ready"));
+            if (state.status === "Playing") stageArtVideo.play().catch(() => {});
+            else stageArtVideo.pause();
+          });
+          hls.on(HlsCtor.Events.ERROR, (_, data) => {
+            if (data?.fatal && !loaded) {
+              try { hls.destroy(); } catch (_) {}
+              if (stageHls === hls) stageHls = null;
+              playMp4(art.video_url);
+            }
+          });
+        };
+        if (typeof Hls !== "undefined") startHls(Hls);
+        else if (window.__veloEnsureHls) window.__veloEnsureHls().then(startHls);
+        else playMp4(art.video_url);
       } else if (art.video_url) {
         playMp4(art.video_url);
       }
@@ -209,32 +219,11 @@
   }
 
   function syncStageWaveLoop() {
-    const shouldAnimate = stageOpen && state.status === "Playing" && !state.buffering;
-    if (!shouldAnimate) {
-      if (stageWaveRaf !== null) {
-        cancelAnimationFrame(stageWaveRaf);
-        stageWaveRaf = null;
-      }
-      renderStageWave();
-      return;
-    }
-    if (stageWaveRaf !== null) return;
-    const tick = (now) => {
-      if (!stageOpen || state.status !== "Playing" || state.buffering) {
-        stageWaveRaf = null;
-        renderStageWave(now);
-        return;
-      }
-      if (now - lastStageWaveMs >= 250) {
-        lastStageWaveMs = now;
-        renderStageWave(now);
-      }
-      stageWaveRaf = requestAnimationFrame(tick);
-    };
-    stageWaveRaf = requestAnimationFrame(tick);
+    renderStageWave();
   }
 
   function renderStage() {
+    if (document.hidden) return;
     const item = state.currentItem;
     stageText(stageEl(".stage-title"), item?.title || "Nothing playing");
     stageText(stageEl(".stage-artist"), item?.artist || "");

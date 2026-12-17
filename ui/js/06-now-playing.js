@@ -517,33 +517,43 @@
           }
         }
         if (!npCoverVideo) return;
-        if (art.hls_url && typeof Hls !== "undefined" && Hls.isSupported()) {
-          const hls = new Hls({ enableWorker: true });
-          window.__veloHls = hls;
-          let hlsLoaded = false;
-          hls.loadSource(art.hls_url);
-          hls.attachMedia(npCoverVideo);
-          hls.on(Hls.Events.MANIFEST_PARSED, () => {
+        if (art.hls_url) {
+          const startHls = (HlsCtor) => {
             if (artworkTrackKey !== key) return;
-            hlsLoaded = true;
-            npCoverVideo.classList.remove("hidden");
-            requestAnimationFrame(() => npCoverVideo.classList.add("ready"));
-            if (state.status === "Paused" || state.status === "Stopped") {
-              npCoverVideo.pause();
-              stopAmbientVideoSync();
-            } else {
-              npCoverVideo.play().then(startAmbientVideoSync).catch(() => {});
-            }
-          });
-          hls.on(Hls.Events.ERROR, (_, data) => {
-            if (data?.fatal && !hlsLoaded) {
-              try {
-                hls.destroy();
-              } catch (_) {}
-              if (window.__veloHls === hls) window.__veloHls = null;
+            if (!HlsCtor || !HlsCtor.isSupported()) {
               playDirectMp4(art.video_url);
+              return;
             }
-          });
+            const hls = new HlsCtor({ enableWorker: true });
+            window.__veloHls = hls;
+            let hlsLoaded = false;
+            hls.loadSource(art.hls_url);
+            hls.attachMedia(npCoverVideo);
+            hls.on(HlsCtor.Events.MANIFEST_PARSED, () => {
+              if (artworkTrackKey !== key) return;
+              hlsLoaded = true;
+              npCoverVideo.classList.remove("hidden");
+              requestAnimationFrame(() => npCoverVideo.classList.add("ready"));
+              if (state.status === "Paused" || state.status === "Stopped" || document.hidden) {
+                npCoverVideo.pause();
+                stopAmbientVideoSync();
+              } else {
+                npCoverVideo.play().then(startAmbientVideoSync).catch(() => {});
+              }
+            });
+            hls.on(HlsCtor.Events.ERROR, (_, data) => {
+              if (data?.fatal && !hlsLoaded) {
+                try {
+                  hls.destroy();
+                } catch (_) {}
+                if (window.__veloHls === hls) window.__veloHls = null;
+                playDirectMp4(art.video_url);
+              }
+            });
+          };
+          if (typeof Hls !== "undefined") startHls(Hls);
+          else if (window.__veloEnsureHls) window.__veloEnsureHls().then(startHls);
+          else playDirectMp4(art.video_url);
         } else if (art.video_url) {
           playDirectMp4(art.video_url);
         }

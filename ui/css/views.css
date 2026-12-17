@@ -1002,7 +1002,6 @@
   object-fit: cover;
   object-position: center;
   transform: scale(1.1);
-  filter: blur(24px);
 }
 
 .lm-pl-grad-bottom {
