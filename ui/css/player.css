@@ -368,6 +368,10 @@ body.np-fullscreen > .player-bar {
   transition: opacity 0.45s ease;
 }
 
+.np-ambient-bg.video-sync {
+  filter: blur(36px) saturate(1.55) brightness(0.45);
+}
+
 .np-ambient-scrim {
   position: absolute;
   inset: -2px;

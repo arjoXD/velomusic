@@ -117,17 +117,18 @@
       clearInterval(ambientVideoTimer);
       ambientVideoTimer = null;
     }
+    npAmbientBg?.classList.remove("video-sync");
   }
 
   function startAmbientVideoSync() {
     if (ambientVideoTimer !== null) return;
+    npAmbientBg?.classList.add("video-sync");
     ambientVideoTimer = setInterval(() => {
       if (!npOpen || !npCoverVideo || !npAmbientBg || npCoverVideo.classList.contains("hidden")) {
         stopAmbientVideoSync();
         return;
       }
       if (npCoverVideo.paused || npCoverVideo.readyState < 2) return;
-      // Draw downscaled 48x48 frame without heavy per-frame ctx.filter blur
       const w = 48;
       const h = 48;
       if (npAmbientBg.width !== w || npAmbientBg.height !== h) {
