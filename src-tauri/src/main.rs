@@ -163,7 +163,7 @@ fn run_bg_ytmusic_sync(app: &tauri::AppHandle, video_id: &str, job: BgSyncJob) {
         let _ = existing.navigate(url);
         let win_clone = existing.clone();
         std::thread::spawn(move || {
-            std::thread::sleep(std::time::Duration::from_secs(6));
+            std::thread::sleep(std::time::Duration::from_secs(4));
             if BG_SYNC_GEN.load(Ordering::SeqCst) == job_gen {
                 let _ = win_clone.close();
             }
@@ -217,7 +217,7 @@ fn run_bg_ytmusic_sync(app: &tauri::AppHandle, video_id: &str, job: BgSyncJob) {
         .build()
     {
         std::thread::spawn(move || {
-            std::thread::sleep(std::time::Duration::from_secs(6));
+            std::thread::sleep(std::time::Duration::from_secs(4));
             if BG_SYNC_GEN.load(Ordering::SeqCst) == job_gen {
                 let _ = win.close();
             }
@@ -691,6 +691,13 @@ async fn sync_ytmusic_playlists(
         })
         .build()
         .map_err(|e| e.to_string())?;
+    let app_timeout = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_secs(15));
+        if let Some(w) = app_timeout.get_webview_window("yt-playlists-sync") {
+            let _ = w.close();
+        }
+    });
     Ok(())
 }
 
@@ -834,6 +841,13 @@ async fn sync_ytmusic_liked(app: tauri::AppHandle) -> Result<(), String> {
         })
         .build()
         .map_err(|e| e.to_string())?;
+    let app_timeout = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_secs(15));
+        if let Some(w) = app_timeout.get_webview_window("yt-liked-sync") {
+            let _ = w.close();
+        }
+    });
     Ok(())
 }
 
@@ -1358,6 +1372,14 @@ async fn sync_youtube_avatar(app: tauri::AppHandle) -> Result<(), String> {
         .build()
         .map_err(|e| e.to_string())?;
 
+    let app_timeout = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_secs(15));
+        if let Some(w) = app_timeout.get_webview_window("yt-avatar-sync") {
+            let _ = w.close();
+        }
+    });
+
     Ok(())
 }
 
@@ -1849,6 +1871,14 @@ async fn refresh_home_feed(app: tauri::AppHandle, force: Option<bool>) -> Result
         })
         .build()
         .map_err(|e| e.to_string())?;
+
+    let app_timeout = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_secs(15));
+        if let Some(w) = app_timeout.get_webview_window("yt-home-feed") {
+            let _ = w.close();
+        }
+    });
 
     Ok(())
 }
