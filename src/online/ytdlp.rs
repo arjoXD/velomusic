@@ -97,12 +97,27 @@ impl YtdlpClient {
         let now = unix_now();
         let mut cache = self.stream_cache.lock();
         if let Some(entry) = cache.get(webpage_url) {
-            if now - entry.resolved_at_unix <= STREAM_CACHE_TTL_SECS {
+            let url_expired = extract_expire_param(&entry.stream_url)
+                .map(|exp| now + 60 >= exp)
+                .unwrap_or(false);
+            if !url_expired && now - entry.resolved_at_unix <= STREAM_CACHE_TTL_SECS {
                 return Some(entry.clone());
             }
         }
         cache.remove(webpage_url);
         None
+    }
+
+    pub fn invalidate_stream(&self, webpage_url: &str) {
+        let mut cache = self.stream_cache.lock();
+        if cache.remove(webpage_url).is_some() {
+            let snapshot = cache.clone();
+            std::thread::spawn(move || {
+                if let Ok(json) = serde_json::to_string(&snapshot) {
+                    let _ = std::fs::write(disk_cache_path(), json);
+                }
+            });
+        }
     }
 
     pub fn clear_cache(&self) {
@@ -582,6 +597,13 @@ fn unix_now() -> i64 {
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_secs() as i64)
         .unwrap_or(0)
+}
+
+fn extract_expire_param(url: &str) -> Option<i64> {
+    let idx = url.find("expire=")?;
+    let rest = &url[idx + 7..];
+    let digits: String = rest.chars().take_while(|c| c.is_ascii_digit()).collect();
+    digits.parse::<i64>().ok()
 }
 
 fn extract_yt_video_id(url: &str) -> Option<&str> {

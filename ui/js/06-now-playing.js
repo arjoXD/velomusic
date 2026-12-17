@@ -583,7 +583,21 @@
           playDirectMp4(art.video_url);
         }
         };
-        // hls.js is lazy-loaded, so fetch it before playing an HLS cover
+        // hls.js is deferred, so wait for it if it is still loading before playing an HLS cover
+        if (!window.__veloEnsureHls) {
+          window.__veloEnsureHls = () => {
+            if (typeof Hls !== "undefined") return Promise.resolve();
+            const existing = document.querySelector('script[src*="hls.min.js"]');
+            if (existing) {
+              return new Promise((resolve) => {
+                existing.addEventListener("load", () => resolve(), { once: true });
+                existing.addEventListener("error", () => resolve(), { once: true });
+                setTimeout(resolve, 2500);
+              });
+            }
+            return Promise.resolve();
+          };
+        }
         if (art.hls_url && window.__veloEnsureHls) window.__veloEnsureHls().then(startCover);
         else startCover();
       };

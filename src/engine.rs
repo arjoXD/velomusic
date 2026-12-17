@@ -1345,13 +1345,21 @@ fn run_coordinator(weak_inner: Weak<EngineInner>, mpv_rx: Receiver<MpvEvent>) {
                     }
                 }
                 MpvEndReason::Error(code, msg) => {
-                    {
+                    let failed_url = {
                         let mut st = inner.state.lock();
+                        let u = st
+                            .queue
+                            .current()
+                            .and_then(|it| it.source.url().map(str::to_string));
                         st.pending_gapless = None;
                         st.pending_gapless_target = None;
                         st.buffering = false;
                         st.status = PlaybackStatus::Stopped;
                         st.active_entry_id = None;
+                        u
+                    };
+                    if let Some(url) = failed_url {
+                        inner.ytdlp.invalidate_stream(&url);
                     }
                     inner.broadcast(EngineEvent::Error(format!(
                         "mpv playback error ({code}): {msg}"
