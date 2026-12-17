@@ -89,6 +89,7 @@
   }
 
   function startAmbientVideoSync() {
+    return;
     if (ambientVideoTimer !== null) return;
     ambientVideoTimer = setInterval(() => {
       if (!npOpen || !npCoverVideo || !npAmbientBg || npCoverVideo.classList.contains("hidden")) {

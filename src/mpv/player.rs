@@ -160,8 +160,8 @@ impl MpvPlayer {
         set_opt("osd-level", "0")?;
         set_opt("ytdl", "no")?;
         set_opt("cache", "yes")?;
-        set_opt("demuxer-max-bytes", "32MiB")?;
-        set_opt("demuxer-max-back-bytes", "16MiB")?;
+        set_opt("demuxer-max-bytes", "8MiB")?;
+        set_opt("demuxer-max-back-bytes", "2MiB")?;
         set_opt("demuxer-readahead-secs", "20")?;
         set_opt("network-timeout", "15")?;
         set_opt("tls-verify", "yes")?;

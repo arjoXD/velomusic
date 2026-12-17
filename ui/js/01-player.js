@@ -269,7 +269,7 @@
         renderSeekWaves(now);
         return;
       }
-      if (now - lastWaveDrawMs >= 33) {
+      if (now - lastWaveDrawMs >= 250) {
         lastWaveDrawMs = now;
         renderSeekWaves(now);
       }

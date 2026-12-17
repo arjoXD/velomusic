@@ -191,7 +191,7 @@
         renderMiniWave(now);
         return;
       }
-      if (now - lastMiniWaveMs >= 33) {
+      if (now - lastMiniWaveMs >= 250) {
         lastMiniWaveMs = now;
         renderMiniWave(now);
       }

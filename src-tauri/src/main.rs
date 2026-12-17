@@ -165,9 +165,7 @@ fn run_bg_ytmusic_sync(app: &tauri::AppHandle, video_id: &str, job: BgSyncJob) {
         std::thread::spawn(move || {
             std::thread::sleep(std::time::Duration::from_secs(6));
             if BG_SYNC_GEN.load(Ordering::SeqCst) == job_gen {
-                if let Ok(blank) = "about:blank".parse() {
-                    let _ = win_clone.navigate(blank);
-                }
+                let _ = win_clone.close();
             }
         });
         return;
@@ -213,9 +211,7 @@ fn run_bg_ytmusic_sync(app: &tauri::AppHandle, video_id: &str, job: BgSyncJob) {
         })
         .on_document_title_changed(|win, title| {
             if title == "__VELO_LIKE_DONE__" {
-                if let Ok(blank) = "about:blank".parse() {
-                    let _ = win.navigate(blank);
-                }
+                let _ = win.close();
             }
         })
         .build()
@@ -223,9 +219,7 @@ fn run_bg_ytmusic_sync(app: &tauri::AppHandle, video_id: &str, job: BgSyncJob) {
         std::thread::spawn(move || {
             std::thread::sleep(std::time::Duration::from_secs(6));
             if BG_SYNC_GEN.load(Ordering::SeqCst) == job_gen {
-                if let Ok(blank) = "about:blank".parse() {
-                    let _ = win.navigate(blank);
-                }
+                let _ = win.close();
             }
         });
     }

@@ -225,7 +225,7 @@
         renderStageWave(now);
         return;
       }
-      if (now - lastStageWaveMs >= 33) {
+      if (now - lastStageWaveMs >= 250) {
         lastStageWaveMs = now;
         renderStageWave(now);
       }

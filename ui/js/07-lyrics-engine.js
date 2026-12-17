@@ -442,8 +442,13 @@
 
   function startLyricsLoop() {
     if (lyricsRafId !== null) return;
-    const tick = () => {
-      updateWordSyncedLyrics();
+    let last = 0;
+    const tick = (now) => {
+      const gap = state.status === "Playing" ? 50 : 250;
+      if (now - last >= gap && !document.hidden) {
+        last = now;
+        updateWordSyncedLyrics();
+      }
       lyricsRafId = requestAnimationFrame(tick);
     };
     lyricsRafId = requestAnimationFrame(tick);
