@@ -223,7 +223,7 @@ fn fetch_unison(
     duration_secs: Option<f64>,
     video_id: Option<&str>,
 ) -> Option<TrackLyrics> {
-    let mut req = ureq::get(UNISON_URL)
+    let mut req = super::http_agent().get(UNISON_URL)
         .timeout(Duration::from_secs(6))
         .set("User-Agent", USER_AGENT);
 
@@ -281,7 +281,7 @@ fn fetch_lyricsplus(
 ) -> Option<TrackLyrics> {
     let clean_title = clean_track_title(title);
     let clean_artist = clean_artist_name(artist);
-    let mut req = ureq::get(LYRICSPLUS_URL)
+    let mut req = super::http_agent().get(LYRICSPLUS_URL)
         .timeout(Duration::from_secs(6))
         .set("User-Agent", USER_AGENT)
         .query("title", if clean_title.is_empty() { title } else { &clean_title })
@@ -363,7 +363,7 @@ fn fetch_ytmusic_timed_lyrics(video_id: &str) -> Option<TrackLyrics> {
         "videoId": video_id
     });
 
-    let next_resp = ureq::post("https://music.youtube.com/youtubei/v1/next?prettyPrint=false")
+    let next_resp = super::http_agent().post("https://music.youtube.com/youtubei/v1/next?prettyPrint=false")
         .timeout(Duration::from_secs(4))
         .set("Content-Type", "application/json")
         .set("Origin", "https://music.youtube.com")
@@ -401,7 +401,7 @@ fn fetch_ytmusic_timed_lyrics(video_id: &str) -> Option<TrackLyrics> {
         "browseId": browse_id
     });
 
-    let browse_resp = ureq::post("https://music.youtube.com/youtubei/v1/browse?prettyPrint=false")
+    let browse_resp = super::http_agent().post("https://music.youtube.com/youtubei/v1/browse?prettyPrint=false")
         .timeout(Duration::from_secs(4))
         .set("Content-Type", "application/json")
         .set("Origin", "https://music.youtube.com")
@@ -464,7 +464,7 @@ pub fn fetch_lyrics(title: &str, artist: &str, duration_secs: Option<f64>) -> Op
     let clean_title = clean_track_title(title);
     let clean_artist = clean_artist_name(artist);
 
-    let mut req = ureq::get(&format!("{LRCLIB_ROOT}/get"))
+    let mut req = super::http_agent().get(&format!("{LRCLIB_ROOT}/get"))
         .timeout(Duration::from_secs(5))
         .set("User-Agent", USER_AGENT)
         .query("track_name", &clean_title)
@@ -483,7 +483,7 @@ pub fn fetch_lyrics(title: &str, artist: &str, duration_secs: Option<f64>) -> Op
     }
 
     let search_q = format!("{clean_title} {clean_artist}").trim().to_string();
-    let search_resp = ureq::get(&format!("{LRCLIB_ROOT}/search"))
+    let search_resp = super::http_agent().get(&format!("{LRCLIB_ROOT}/search"))
         .timeout(Duration::from_secs(5))
         .set("User-Agent", USER_AGENT)
         .query("q", &search_q)

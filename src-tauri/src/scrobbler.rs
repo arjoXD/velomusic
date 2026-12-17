@@ -58,7 +58,7 @@ pub fn notify_now_playing(title: &str, artist: &str, album: Option<&str>, durati
                 "listen_type": "playing_now",
                 "payload": [{ "track_metadata": meta }]
             });
-            let _ = ureq::post("https://api.listenbrainz.org/1/submit-listens")
+            let _ = velomusic_backend::online::http_agent().post("https://api.listenbrainz.org/1/submit-listens")
                 .timeout(Duration::from_secs(5))
                 .set("Authorization", &format!("Token {}", cfg.lb_token.trim()))
                 .set("Content-Type", "application/json")
@@ -94,7 +94,7 @@ pub fn notify_now_playing(title: &str, artist: &str, album: Option<&str>, durati
                 .iter()
                 .map(|(k, v)| (k.as_str(), v.as_str()))
                 .collect();
-            let _ = ureq::post("https://ws.audioscrobbler.com/2.0/")
+            let _ = velomusic_backend::online::http_agent().post("https://ws.audioscrobbler.com/2.0/")
                 .timeout(Duration::from_secs(5))
                 .send_form(&pairs);
         }
@@ -161,7 +161,7 @@ pub fn maybe_scrobble(
                     "track_metadata": meta
                 }]
             });
-            let _ = ureq::post("https://api.listenbrainz.org/1/submit-listens")
+            let _ = velomusic_backend::online::http_agent().post("https://api.listenbrainz.org/1/submit-listens")
                 .timeout(Duration::from_secs(5))
                 .set("Authorization", &format!("Token {}", cfg.lb_token.trim()))
                 .set("Content-Type", "application/json")
@@ -192,7 +192,7 @@ pub fn maybe_scrobble(
                 .iter()
                 .map(|(k, v)| (k.as_str(), v.as_str()))
                 .collect();
-            let _ = ureq::post("https://ws.audioscrobbler.com/2.0/")
+            let _ = velomusic_backend::online::http_agent().post("https://ws.audioscrobbler.com/2.0/")
                 .timeout(Duration::from_secs(5))
                 .send_form(&pairs);
         }
@@ -212,7 +212,7 @@ pub fn fetch_auth_token(api_key: &str, api_secret: &str) -> Result<String, Strin
         api_key.trim(),
         params.get("api_sig").map(String::as_str).unwrap_or("")
     );
-    let resp = ureq::get(&url)
+    let resp = velomusic_backend::online::http_agent().get(&url)
         .timeout(Duration::from_secs(8))
         .call()
         .map_err(|e| format!("Last.fm request failed: {e}"))?;
@@ -248,7 +248,7 @@ pub fn fetch_session_key(
         token.trim(),
         sig
     );
-    let resp = ureq::get(&url)
+    let resp = velomusic_backend::online::http_agent().get(&url)
         .timeout(Duration::from_secs(8))
         .call()
         .map_err(|e| format!("Last.fm session request failed: {e}"))?;
@@ -292,7 +292,7 @@ pub fn fetch_mobile_session(
         .iter()
         .map(|(k, v)| (k.as_str(), v.as_str()))
         .collect();
-    let resp = ureq::post("https://ws.audioscrobbler.com/2.0/")
+    let resp = velomusic_backend::online::http_agent().post("https://ws.audioscrobbler.com/2.0/")
         .timeout(Duration::from_secs(8))
         .send_form(&pairs)
         .map_err(|e| format!("Last.fm login failed: {e}"))?;

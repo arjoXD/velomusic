@@ -983,30 +983,33 @@ fn last_session_path(data_dir: &Path) -> PathBuf {
 }
 
 fn save_last_session_snapshot(engine: &MusicEngine) {
-    let snap = engine.snapshot();
-    let Some(item) = snap.current_item else {
-        return;
-    };
-    let Some(source_url) = item.source.url() else {
-        return;
-    };
-    let video_id = extract_youtube_video_id(source_url);
-    let session = LastSession {
-        title: item.title,
-        artist: item.artist,
-        album: item.album,
-        cover_url: item.thumbnail_url,
-        source_url: source_url.to_string(),
-        video_id,
-        duration_ms: item.duration_ms,
-        position_secs: snap.position_secs.max(0.0),
-    };
-    let dir = default_data_dir();
-    if std::fs::create_dir_all(&dir).is_ok() {
-        if let Ok(json) = serde_json::to_string_pretty(&session) {
-            let _ = std::fs::write(last_session_path(&dir), json);
+    let eng = engine.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let snap = eng.snapshot();
+        let Some(item) = snap.current_item else {
+            return;
+        };
+        let Some(source_url) = item.source.url() else {
+            return;
+        };
+        let video_id = extract_youtube_video_id(source_url);
+        let session = LastSession {
+            title: item.title,
+            artist: item.artist,
+            album: item.album,
+            cover_url: item.thumbnail_url,
+            source_url: source_url.to_string(),
+            video_id,
+            duration_ms: item.duration_ms,
+            position_secs: snap.position_secs.max(0.0),
+        };
+        let dir = default_data_dir();
+        if std::fs::create_dir_all(&dir).is_ok() {
+            if let Ok(json) = serde_json::to_string(&session) {
+                let _ = std::fs::write(last_session_path(&dir), json);
+            }
         }
-    }
+    });
 }
 
 #[tauri::command]
@@ -2140,7 +2143,7 @@ async fn get_animated_artwork(
         let mut al_name = album_in;
         let mut fallback_static: Option<String> = None;
 
-        if let Ok(resp) = ureq::get("https://itunes.apple.com/search")
+        if let Ok(resp) = velomusic_backend::online::http_agent().get("https://itunes.apple.com/search")
             .timeout(std::time::Duration::from_secs(5))
             .set("User-Agent", "Mozilla/5.0")
             .query("term", &term)
@@ -2188,7 +2191,7 @@ async fn get_animated_artwork(
             }
         }
 
-        let mut req = ureq::get("https://artwork.boidu.dev/")
+        let mut req = velomusic_backend::online::http_agent().get("https://artwork.boidu.dev/")
             .timeout(std::time::Duration::from_secs(6))
             .set("User-Agent", "Mozilla/5.0")
             .query("s", &t_name)
@@ -2630,7 +2633,7 @@ async fn fetch_spotify_playlist_tracks(url: String) -> Result<SpotifyImportPrevi
     }
     tauri::async_runtime::spawn_blocking(move || {
         let embed_url = format!("https://open.spotify.com/embed/{kind}/{id}");
-        let resp = ureq::get(&embed_url)
+        let resp = velomusic_backend::online::http_agent().get(&embed_url)
             .timeout(std::time::Duration::from_secs(10))
             .set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
             .call()
@@ -2678,7 +2681,7 @@ async fn fill_missing_albums(tracks: Vec<SavedTrack>) -> Vec<(String, String)> {
             if term.is_empty() {
                 continue;
             }
-            if let Ok(resp) = ureq::get("https://itunes.apple.com/search")
+            if let Ok(resp) = velomusic_backend::online::http_agent().get("https://itunes.apple.com/search")
                 .timeout(std::time::Duration::from_secs(4))
                 .set("User-Agent", "Mozilla/5.0")
                 .query("term", &term)
@@ -2883,7 +2886,10 @@ fn main() {
 
                         if let EngineEvent::TrackChanged(Some(ref item)) = ev {
                             save_last_session_snapshot(&engine_for_events);
-                            record_recent_track(item);
+                            let recent_item = item.clone();
+                            tauri::async_runtime::spawn_blocking(move || {
+                                record_recent_track(&recent_item);
+                            });
                             let snap = engine_for_events.snapshot();
                             scrobbler::notify_now_playing(
                                 &item.title,
@@ -2919,7 +2925,7 @@ fn main() {
                         } else if let EngineEvent::PositionChanged { position_secs, duration_secs } = ev {
                             static LAST_SESSION_SAVE_BUCKET: std::sync::atomic::AtomicU64 =
                                 std::sync::atomic::AtomicU64::new(u64::MAX);
-                            let bucket = (position_secs as u64) / 5;
+                            let bucket = (position_secs as u64) / 15;
                             if LAST_SESSION_SAVE_BUCKET.swap(bucket, Ordering::Relaxed) != bucket {
                                 save_last_session_snapshot(&engine_for_events);
                             }

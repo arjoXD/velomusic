@@ -9,3 +9,14 @@ pub use ytmusic::{
     YtmArtistPage, YtmFullSearchResult, YtmSearchItem,
 };
 pub use lyrics::fetch_lyrics_for_video;
+
+/// Shared HTTP client so TLS sessions and TCP connections are reused across requests.
+pub fn http_agent() -> &'static ureq::Agent {
+    static AGENT: std::sync::OnceLock<ureq::Agent> = std::sync::OnceLock::new();
+    AGENT.get_or_init(|| {
+        ureq::AgentBuilder::new()
+            .timeout_connect(std::time::Duration::from_secs(5))
+            .timeout(std::time::Duration::from_secs(12))
+            .build()
+    })
+}

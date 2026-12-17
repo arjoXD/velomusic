@@ -50,7 +50,7 @@ pub fn search_ytmusic_songs(query: &str, limit: usize) -> Result<Vec<OnlineTrack
         "params": YTM_SONGS_PARAMS
     });
 
-    let resp = ureq::post(YTM_SEARCH_URL)
+    let resp = super::http_agent().post(YTM_SEARCH_URL)
         .timeout(Duration::from_secs(8))
         .set("Content-Type", "application/json")
         .set(
@@ -78,7 +78,7 @@ pub fn search_ytmusic_songs(query: &str, limit: usize) -> Result<Vec<OnlineTrack
             },
             "query": q
         });
-        if let Ok(fb_resp) = ureq::post(YTM_SEARCH_URL)
+        if let Ok(fb_resp) = super::http_agent().post(YTM_SEARCH_URL)
             .timeout(Duration::from_secs(8))
             .set("Content-Type", "application/json")
             .set("Origin", "https://music.youtube.com")
@@ -256,7 +256,7 @@ pub fn search_ytmusic_full(query: &str, limit: usize) -> Result<YtmFullSearchRes
         "query": q
     });
 
-    let resp = ureq::post(YTM_SEARCH_URL)
+    let resp = super::http_agent().post(YTM_SEARCH_URL)
         .timeout(Duration::from_secs(8))
         .set("Content-Type", "application/json")
         .set(
@@ -484,7 +484,7 @@ pub fn fetch_ytmusic_artist(browse_id: &str) -> Result<YtmArtistPage> {
         "browseId": bid
     });
 
-    let resp = ureq::post(YTM_BROWSE_URL)
+    let resp = super::http_agent().post(YTM_BROWSE_URL)
         .timeout(Duration::from_secs(8))
         .set("Content-Type", "application/json")
         .set(
@@ -670,7 +670,7 @@ pub fn get_ytmusic_suggestions(query: &str) -> Vec<String> {
         },
         "input": q
     });
-    let Ok(resp) = ureq::post("https://music.youtube.com/youtubei/v1/music/get_search_suggestions?prettyPrint=false")
+    let Ok(resp) = super::http_agent().post("https://music.youtube.com/youtubei/v1/music/get_search_suggestions?prettyPrint=false")
         .timeout(std::time::Duration::from_secs(4))
         .set("Content-Type", "application/json")
         .set("Origin", "https://music.youtube.com")

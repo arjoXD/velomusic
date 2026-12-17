@@ -12,6 +12,7 @@ struct RpcInner {
     app_id: String,
     pipe: Option<File>,
     connected: bool,
+    last_probe_fail: Option<std::time::Instant>,
 }
 
 fn open_discord_pipe() -> Option<File> {
@@ -56,9 +57,15 @@ fn ensure_connected(inner: &mut RpcInner) -> bool {
     if inner.app_id.trim().is_empty() {
         return false;
     }
+    if let Some(failed_at) = inner.last_probe_fail {
+        if failed_at.elapsed() < std::time::Duration::from_secs(30) {
+            return false;
+        }
+    }
     let Some(mut pipe) = open_discord_pipe() else {
         inner.pipe = None;
         inner.connected = false;
+        inner.last_probe_fail = Some(std::time::Instant::now());
         return false;
     };
     let handshake = json!({
@@ -74,6 +81,7 @@ fn ensure_connected(inner: &mut RpcInner) -> bool {
     }
     inner.pipe = Some(pipe);
     inner.connected = true;
+    inner.last_probe_fail = None;
     true
 }
 
@@ -89,6 +97,7 @@ pub fn configure(enabled: bool, app_id: &str) {
                 app_id: app_id.trim().to_string(),
                 pipe: None,
                 connected: false,
+                last_probe_fail: None,
             });
         }
     }
