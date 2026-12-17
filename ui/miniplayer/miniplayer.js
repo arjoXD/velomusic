@@ -116,44 +116,34 @@
         miniVideo.src = mp4Url;
         miniVideo.load();
       };
-      if (art.hls_url) {
-        const startHls = (HlsCtor) => {
+      if (art.hls_url && typeof Hls !== "undefined" && Hls.isSupported()) {
+        const hls = new Hls({ enableWorker: true });
+        miniHls = hls;
+        let loaded = false;
+        hls.loadSource(art.hls_url);
+        hls.attachMedia(miniVideo);
+        hls.on(Hls.Events.MANIFEST_PARSED, () => {
           if (!isMiniPlayer || miniVideoTrackKey !== key) return;
-          if (!HlsCtor || !HlsCtor.isSupported()) {
+          loaded = true;
+          miniVideo.hidden = false;
+          requestAnimationFrame(() => miniVideo.classList.add("ready"));
+          if (state.status === "Playing") miniVideo.play().catch(() => {});
+          else miniVideo.pause();
+        });
+        hls.on(Hls.Events.ERROR, (_, data) => {
+          if (data?.fatal && !loaded) {
+            try { hls.destroy(); } catch (_) {}
+            if (miniHls === hls) miniHls = null;
             playMp4(art.video_url);
-            return;
           }
-          const hls = new HlsCtor({ enableWorker: true });
-          miniHls = hls;
-          let loaded = false;
-          hls.loadSource(art.hls_url);
-          hls.attachMedia(miniVideo);
-          hls.on(HlsCtor.Events.MANIFEST_PARSED, () => {
-            if (!isMiniPlayer || miniVideoTrackKey !== key) return;
-            loaded = true;
-            miniVideo.hidden = false;
-            requestAnimationFrame(() => miniVideo.classList.add("ready"));
-            if (state.status === "Playing") miniVideo.play().catch(() => {});
-            else miniVideo.pause();
-          });
-          hls.on(HlsCtor.Events.ERROR, (_, data) => {
-            if (data?.fatal && !loaded) {
-              try { hls.destroy(); } catch (_) {}
-              if (miniHls === hls) miniHls = null;
-              playMp4(art.video_url);
-            }
-          });
-        };
-        if (typeof Hls !== "undefined") startHls(Hls);
-        else if (window.__veloEnsureHls) window.__veloEnsureHls().then(startHls);
-        else playMp4(art.video_url);
+        });
       } else if (art.video_url) {
         playMp4(art.video_url);
       }
     };
 
     try {
-      const artMap = JSON.parse(localStorage.getItem("velomusic.artworkCache") || "{}");
+      const artMap = JSON.parse(localStorage.getItem("velomusic.artworkCache.v3") || "{}");
       if (artMap && artMap[key]) {
         applyArt(artMap[key]);
         return;
@@ -185,11 +175,32 @@
   }
 
   function syncMiniWaveLoop() {
-    renderMiniWave();
+    const shouldAnimate = isMiniPlayer && state.status === "Playing" && !state.buffering;
+    if (!shouldAnimate) {
+      if (miniWaveRaf !== null) {
+        cancelAnimationFrame(miniWaveRaf);
+        miniWaveRaf = null;
+      }
+      renderMiniWave();
+      return;
+    }
+    if (miniWaveRaf !== null) return;
+    const tick = (now) => {
+      if (!isMiniPlayer || state.status !== "Playing" || state.buffering) {
+        miniWaveRaf = null;
+        renderMiniWave(now);
+        return;
+      }
+      if (now - lastMiniWaveMs >= 33) {
+        lastMiniWaveMs = now;
+        renderMiniWave(now);
+      }
+      miniWaveRaf = requestAnimationFrame(tick);
+    };
+    miniWaveRaf = requestAnimationFrame(tick);
   }
 
   function renderMini() {
-    if (document.hidden) return;
     const item = state.currentItem;
     miniSetText(".mini-title", item?.title || "Nothing playing");
     miniSetText(".mini-artist", item ? item.artist || "Unknown artist" : "Pick a song in the full player");

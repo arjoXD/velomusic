@@ -550,6 +550,8 @@
           }
         }
         if (!npCoverVideo) return;
+        const startCover = () => {
+        if (artworkTrackKey !== key) return;
         if (art.hls_url && typeof Hls !== "undefined" && Hls.isSupported()) {
           const hls = new Hls({ enableWorker: true });
           window.__veloHls = hls;
@@ -580,12 +582,17 @@
         } else if (art.video_url) {
           playDirectMp4(art.video_url);
         }
+        };
+        // hls.js is lazy-loaded, so fetch it before playing an HLS cover
+        if (art.hls_url && window.__veloEnsureHls) window.__veloEnsureHls().then(startCover);
+        else startCover();
       };
 
       let cachedArt = null;
       try {
         localStorage.removeItem("velomusic.artworkCache");
-        const artMap = JSON.parse(localStorage.getItem("velomusic.artworkCache.v2") || "{}");
+        localStorage.removeItem("velomusic.artworkCache.v2");
+        const artMap = JSON.parse(localStorage.getItem("velomusic.artworkCache.v3") || "{}");
         if (artMap && artMap[key]) cachedArt = artMap[key];
       } catch (_) {}
 
@@ -601,11 +608,11 @@
         .then((art) => {
           if (art && (art.static_url || art.hls_url || art.video_url)) {
             try {
-              const artMap = JSON.parse(localStorage.getItem("velomusic.artworkCache.v2") || "{}");
+              const artMap = JSON.parse(localStorage.getItem("velomusic.artworkCache.v3") || "{}");
               artMap[key] = art;
               const keys = Object.keys(artMap);
               if (keys.length > 60) delete artMap[keys[0]];
-              localStorage.setItem("velomusic.artworkCache.v2", JSON.stringify(artMap));
+              localStorage.setItem("velomusic.artworkCache.v3", JSON.stringify(artMap));
             } catch (_) {}
           }
           applyArtworkResult(art);

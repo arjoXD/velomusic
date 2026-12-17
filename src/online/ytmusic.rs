@@ -145,17 +145,15 @@ fn parse_list_item(r: &Value) -> Option<OnlineTrack> {
         .pointer("/flexColumns/1/musicResponsiveListItemFlexColumnRenderer/text/runs")
         .and_then(|v| v.as_array());
 
-    let mut parts: Vec<String> = Vec::new();
-    if let Some(runs) = runs {
-        for run in runs {
-            if let Some(t) = run.get("text").and_then(|v| v.as_str()) {
-                let trimmed = t.trim();
-                if !trimmed.is_empty() && trimmed != "•" && trimmed != "·" {
-                    parts.push(trimmed.to_string());
-                }
-            }
-        }
-    }
+    // Several artists arrive as separate runs ("A", " & ", "B"); only bullets divide fields
+    let joined: String = runs
+        .map(|runs| runs.iter().filter_map(|r| r.get("text").and_then(|v| v.as_str())).collect())
+        .unwrap_or_default();
+    let mut parts: Vec<String> = joined
+        .split(['•', '·'])
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .collect();
 
     if matches!(
         parts.first().map(|s| s.as_str()),

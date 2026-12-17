@@ -517,18 +517,10 @@
         const wash = document.createElement("div");
         wash.className = "lm-pl-art-wash";
         wash.innerHTML = `
-          <canvas class="lm-pl-hero-bg" aria-hidden="true"></canvas>
+          <img class="lm-pl-hero-bg" src="${backdropUrl}" alt="" />
           <div class="lm-pl-grad-bottom"></div>
           <div class="lm-pl-grad-left"></div>
         `;
-        const heroCanvas = wash.querySelector(".lm-pl-hero-bg");
-        if (heroCanvas && typeof window.__veloRenderBlurredBg === "function") {
-          window.__veloRenderBlurredBg(heroCanvas, backdropUrl, {
-            blurPx: 24,
-            saturate: 1.2,
-            brightness: 0.9,
-          });
-        }
         hero.appendChild(wash);
       }
 
@@ -898,23 +890,29 @@
       drawTable();
 
       if (!albumFallback) {
-        const missing = tracks.filter((t) => !t.album && (t.id || t.webpage_url)).slice(0, 10);
+        const missing = tracks.filter((t) => !t.album && (t.id || t.webpage_url));
         if (missing.length > 0 && !tableSection.dataset.albumEnriched) {
           tableSection.dataset.albumEnriched = "1";
-          invoke("fill_missing_albums", { tracks: missing })
-            .then((pairs) => {
-              if (!Array.isArray(pairs) || pairs.length === 0) return;
-              const map = new Map(pairs);
-              for (const t of tracks) {
-                const k = t.id || t.webpage_url;
-                if (!t.album && map.has(k)) t.album = map.get(k);
-              }
-              for (const cell of tableSection.querySelectorAll(".lm-pl-row-album")) {
-                const k = cell.dataset.trackKey;
-                if (k && map.has(k)) cell.textContent = map.get(k);
-              }
-            })
-            .catch(() => {});
+          const applyPairs = (pairs) => {
+            if (!Array.isArray(pairs) || pairs.length === 0) return;
+            const map = new Map(pairs);
+            for (const t of tracks) {
+              const k = t.id || t.webpage_url;
+              if (!t.album && map.has(k)) t.album = map.get(k);
+            }
+            for (const cell of tableSection.querySelectorAll(".lm-pl-row-album")) {
+              const k = cell.dataset.trackKey;
+              if (k && map.has(k)) cell.textContent = map.get(k);
+            }
+          };
+          // Backend handles 10 per call, so walk the whole playlist in batches
+          (async () => {
+            for (let i = 0; i < missing.length && tableSection.isConnected; i += 10) {
+              try {
+                applyPairs(await invoke("fill_missing_albums", { tracks: missing.slice(i, i + 10) }));
+              } catch (_) {}
+            }
+          })();
         }
       }
     };
@@ -1124,32 +1122,11 @@
     }
   }
 
-  let sideLyricsTimer = null;
-
-  function startSideLyricsTimer() {
-    if (sideLyricsTimer !== null) return;
-    sideLyricsTimer = setInterval(() => {
-      if (document.hidden || !sideLyricsDrawer || sideLyricsDrawer.classList.contains("hidden")) return;
-      if (state.currentItem && `${state.currentItem.title}__${state.currentItem.artist}` !== sideLyricsTrackKey) {
-        renderSideLyrics();
-      }
-      updateSideLyricsHighlight();
-    }, 220);
-  }
-
-  function stopSideLyricsTimer() {
-    if (sideLyricsTimer !== null) {
-      clearInterval(sideLyricsTimer);
-      sideLyricsTimer = null;
-    }
-  }
-
   function openSideLyrics() {
     if (!sideLyricsDrawer) return;
     sideLyricsDrawer.classList.remove("hidden");
     btnSideLyrics?.classList.add("active");
     renderSideLyrics();
-    startSideLyricsTimer();
   }
 
   btnSideLyrics?.addEventListener("click", () => {
@@ -1159,15 +1136,22 @@
     else {
       sideLyricsDrawer.classList.add("hidden");
       btnSideLyrics.classList.remove("active");
-      stopSideLyricsTimer();
     }
   });
 
   sideLyricsClose?.addEventListener("click", () => {
     sideLyricsDrawer?.classList.add("hidden");
     btnSideLyrics?.classList.remove("active");
-    stopSideLyricsTimer();
   });
+
+  setInterval(() => {
+    if (sideLyricsDrawer && !sideLyricsDrawer.classList.contains("hidden")) {
+      if (state.currentItem && `${state.currentItem.title}__${state.currentItem.artist}` !== sideLyricsTrackKey) {
+        renderSideLyrics();
+      }
+      updateSideLyricsHighlight();
+    }
+  }, 220);
 
   refreshUserLibraryCache();
 

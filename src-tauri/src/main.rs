@@ -2083,6 +2083,8 @@ fn clean_artwork_title(raw: &str) -> String {
         "[audio",
         "(music video",
         "[music video",
+        "(from ",
+        "[from ",
     ] {
         if let Some(idx) = s.to_ascii_lowercase().find(marker) {
             s.truncate(idx);
@@ -2094,7 +2096,7 @@ fn clean_artwork_title(raw: &str) -> String {
 fn normalize_match_str(s: &str) -> String {
     s.to_ascii_lowercase()
         .chars()
-        .map(|c| if c.is_ascii_alphanumeric() || c == ' ' { c } else { ' ' })
+        .map(|c| if c.is_alphanumeric() || c == ' ' { c } else { ' ' })
         .collect::<String>()
         .split_whitespace()
         .collect::<Vec<_>>()
@@ -2163,7 +2165,9 @@ async fn get_animated_artwork(
                         let t_score = token_overlap_score(&clean_t, tn);
                         let a_score = token_overlap_score(&clean_a, an);
                         if t_score >= 75 && a_score >= 70 {
-                            let total = t_score * 2 + a_score * 2;
+                            // Prefer the release the track is actually from
+                            let cn = item.get("collectionName").and_then(|v| v.as_str()).unwrap_or("");
+                            let total = t_score * 2 + a_score * 2 + token_overlap_score(&al_name, cn);
                             if total > best_score {
                                 best_score = total;
                                 best_item = Some(item);
@@ -2210,15 +2214,11 @@ async fn get_animated_artwork(
                     .and_then(|v| v.as_str())
                     .filter(|s| !s.is_empty())
                     .map(str::to_string);
-                let boidu_static = root
-                    .get("static")
-                    .and_then(|v| v.as_str())
-                    .filter(|s| !s.is_empty())
-                    .map(str::to_string);
                 return AnimatedArtwork {
                     hls_url,
                     video_url,
-                    static_url: boidu_static.or(fallback_static),
+                    // Only the verified iTunes match may replace the still cover
+                    static_url: fallback_static,
                 };
             }
         }
@@ -2679,6 +2679,21 @@ async fn fill_missing_albums(tracks: Vec<SavedTrack>) -> Vec<(String, String)> {
             if term.is_empty() {
                 continue;
             }
+            let key = if !tr.id.is_empty() { tr.id.clone() } else { tr.webpage_url.clone() };
+            let ytm_album = velomusic_backend::online::ytmusic::search_ytmusic_songs(&term, 5)
+                .ok()
+                .and_then(|list| {
+                    list.into_iter()
+                        .filter(|s| {
+                            token_overlap_score(&ct, &clean_artwork_title(&s.title)) >= 75
+                                && token_overlap_score(&ca, &clean_artwork_artist(&s.artist)) >= 70
+                        })
+                        .find_map(|s| s.album.filter(|a| !a.trim().is_empty()))
+                });
+            if let Some(alb) = ytm_album {
+                found.push((key, alb));
+                continue;
+            }
             if let Ok(resp) = velomusic_backend::online::http_agent().get("https://itunes.apple.com/search")
                 .timeout(std::time::Duration::from_secs(4))
                 .set("User-Agent", "Mozilla/5.0")
@@ -2699,13 +2714,14 @@ async fn fill_missing_albums(tracks: Vec<SavedTrack>) -> Vec<(String, String)> {
                                 continue;
                             }
                             let score = token_overlap_score(&ct, tn) + token_overlap_score(&ca, an);
-                            if score > best_score && token_overlap_score(&ct, tn) >= 40 {
+                            if score > best_score
+                                && token_overlap_score(&ct, tn) >= 75
+                                && token_overlap_score(&ca, an) >= 70 {
                                 best_score = score;
                                 best_album = Some(al.to_string());
                             }
                         }
                         if let Some(alb) = best_album {
-                            let key = if !tr.id.is_empty() { tr.id.clone() } else { tr.webpage_url.clone() };
                             found.push((key, alb));
                         }
                     }
